@@ -32,3 +32,6 @@ release/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# 构建日志
+UE游戏/Afterglow/*.log
