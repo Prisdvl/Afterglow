@@ -1,0 +1,15 @@
+{
+  "passed": [
+    "Reset restores initial mirrors",
+    "D moves right in fixed camera view",
+    "Initial mirror setup fails without ending game",
+    "Failed beam leaves door locked",
+    "E rotates a nearby mirror",
+    "Second interaction creates the unique solution",
+    "Solved shot powers receiver and opens exit",
+    "Receiver receives exactly 2 energy",
+    "Door mesh physically retracts",
+    "Entering open exit completes room",
+    "Replay resets completed room"
+  ]
+}

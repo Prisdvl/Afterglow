@@ -1,0 +1,34 @@
+# ---------- Unreal Engine 生成物（可由工程重建，不入库） ----------
+UE游戏/Afterglow/DerivedDataCache/
+UE游戏/Afterglow/Intermediate/
+UE游戏/Afterglow/Binaries/
+UE游戏/Afterglow/Build/
+UE游戏/Afterglow/Saved/
+UE游戏/Afterglow/.vs/
+*.tmp
+
+# ---------- Python ----------
+__pycache__/
+*.pyc
+
+# ---------- 文档工具与预览缓存（PPT 源文件已入库，_work 为生成/预览缓存） ----------
+_work/*
+!_work/build_milestone2_html.py
+/视觉设计规范_第17组_刘科阳_8002124173/_work/
+.cache/
+.slidep/
+**/.slidep/
+
+# ---------- 工作区工具与临时目录 ----------
+.workbuddy/
+searched-images/
+
+# ---------- 发布产物（安装包 / zip 体积大，另附下载页与 SHA-256，不入库） ----------
+交付/
+release/
+*.uproject.tmp
+
+# ---------- 系统 ----------
+Thumbs.db
+Desktop.ini
+.DS_Store
