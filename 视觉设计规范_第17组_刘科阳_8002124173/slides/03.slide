@@ -1,0 +1,76 @@
+<Slide style={{ padding: '44px 56px 28px 56px', width: 1280, height: 720, background: '#F7F4EC', color: '#14272F', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 92 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>PART 01 / ATMOSPHERE REFERENCES</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>03</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12 }}>氛围参考：冷底之上，只留一盏暖光</Text>
+    </Box>
+    <Box style={{ height: 508, flexDirection: 'row', gap: 28 }}>
+        <Box style={{ width: 260, height: 508, justifyContent: 'space-between' }}>
+            <Box>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 16, lineHeight: 1.75, color: '#3D5259' }}>我们要的“孤寂”不是压黑、惊吓和脏污，而是干净空间里只剩下设备低鸣。冷色负责包围，暖色只负责告诉玩家「这里可以互动 / 这里还活着」。</Text>
+                <Box style={{ marginTop: 18, gap: 10 }}>
+                    <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Box style={{ width: 14, height: 14, background: '#1E8B8A' }} /><Text style={{ fontSize: 14, color: '#223B42' }}>冷青与夜蓝占画面约 80%</Text></Box>
+                    <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Box style={{ width: 14, height: 14, background: '#F2B95C' }} /><Text style={{ fontSize: 14, color: '#223B42' }}>琥珀只出现在灯与关键物件</Text></Box>
+                    <Box style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Box style={{ width: 14, height: 14, background: '#8B7BF0' }} /><Text style={{ fontSize: 14, color: '#223B42' }}>紫色只属于晶体与插槽</Text></Box>
+                </Box>
+            </Box>
+            <Box style={{ padding: '16px 18px', background: '#14272F', height: 150, justifyContent: 'center' }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16, color: '#F2B95C', marginBottom: 8 }}>不采用的参考</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.5, lineHeight: 1.65, color: '#D5E2DE' }}>重工业锈蚀、过度体积雾、强频闪与大面积纯黑。它们会把“安静算题”变成“生存恐怖”。</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 880, height: 508, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            <Box style={{ width: 279, height: 212, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                <Image src="assets/ref_turing_room.jpg" style={{ width: 277, height: 136, objectFit: 'cover' }} />
+                <Box style={{ padding: '8px 10px', height: 74 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13, color: '#14272F' }}>冷紫舱室，单盏琥珀灯落点</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#50676C', marginTop: 3 }}>取：大冷面 + 一个暖焦点，视线自然收束</Text>
+                    <Text href="https://store.steampowered.com/app/499520/The_Turing_Test/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 3 }}>来源：Steam · The Turing Test [R1]</Text>
+                </Box>
+            </Box>
+            <Box style={{ width: 279, height: 212, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                <Image src="assets/ref_turing_robot.jpg" style={{ width: 277, height: 136, objectFit: 'cover' }} />
+                <Box style={{ padding: '8px 10px', height: 74 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13, color: '#14272F' }}>小机器人 + 单个发光传感点</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#50676C', marginTop: 3 }}>取：用小体量与单点高光建立角色识别</Text>
+                    <Text href="https://store.steampowered.com/app/499520/The_Turing_Test/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 3 }}>来源：Steam · The Turing Test [R1]</Text>
+                </Box>
+            </Box>
+            <Box style={{ width: 279, height: 212, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                <Image src="assets/ref_portal2_lens.jpg" style={{ width: 277, height: 136, objectFit: 'cover' }} />
+                <Box style={{ padding: '8px 10px', height: 74 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13, color: '#14272F' }}>圆形蓝色能量口作为唯一焦点</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#50676C', marginTop: 3 }}>取：发光体形状克制，不堆彩色粒子</Text>
+                    <Text href="https://store.steampowered.com/app/620/Portal_2/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 3 }}>来源：Steam · Portal 2 [R2]</Text>
+                </Box>
+            </Box>
+            <Box style={{ width: 279, height: 212, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                <Image src="assets/ref_moon_industrial.jpg" style={{ width: 277, height: 136, objectFit: 'cover' }} />
+                <Box style={{ padding: '8px 10px', height: 74 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13, color: '#14272F' }}>舱窗框架把外景切成画面</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#50676C', marginTop: 3 }}>取：窗框做前景遮挡，外景冷、室内暖</Text>
+                    <Text href="https://store.steampowered.com/app/428660/Deliver_Us_The_Moon/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 3 }}>来源：Steam · Deliver Us The Moon [R3]</Text>
+                </Box>
+            </Box>
+            <Box style={{ width: 279, height: 212, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                <Image src="assets/ref_cosmic_retro.png" style={{ width: 277, height: 136, objectFit: 'cover' }} />
+                <Box style={{ padding: '8px 10px', height: 74 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13, color: '#14272F' }}>低模模块化实验室与发光屏</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#50676C', marginTop: 3 }}>取：低模倒角与屏幕色块；舍：整体偏暗</Text>
+                    <Text href="https://www.fab.com/listings/5d683f61-758b-4ed8-a482-b36ee0dd62d7" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 3 }}>来源：Fab · Laboratory 1 – Cosmic Retro [R4]</Text>
+                </Box>
+            </Box>
+            <Box style={{ width: 279, height: 212, background: '#14272F', padding: '18px 18px' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#7FD2CA', marginBottom: 8 }}>WHAT WE KEEP</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 20, color: '#F7F2E7', marginBottom: 10 }}>克制的科幻</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.75, color: '#CFDFDB' }}>低饱和环境、清晰的大色块、少量高亮。<br />每个高亮都对应一条玩法信息：<br />光束、镜子、晶体、出口。</Text>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 22, marginTop: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>PROJECT AFTERGLOW / VISUAL DESIGN SPEC</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>03 / 16</Text>
+    </Box>
+</Slide>

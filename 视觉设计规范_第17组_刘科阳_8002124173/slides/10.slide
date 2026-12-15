@@ -1,0 +1,84 @@
+<Slide style={{ padding: '44px 56px 28px 56px', width: 1280, height: 720, background: '#F7F4EC', color: '#14272F', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 94 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>PART 07 / MOTION LANGUAGE</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>10</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12 }}>动画风格：短促、可预期，像仪器一样可信</Text>
+    </Box>
+    <Box style={{ height: 508, flexDirection: 'row', gap: 26 }}>
+        <Box style={{ width: 604, height: 508 }}>
+            <Box style={{ height: 264, flexDirection: 'row', gap: 14 }}>
+                <Box style={{ width: 192, height: 264, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                    <Image src="assets/game_chest_closed.png" style={{ width: 190, height: 150, objectFit: 'cover' }} />
+                    <Box style={{ padding: '9px 12px' }}>
+                        <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 12, letterSpacing: 1.5, color: '#178C8C' }}>01 / IDLE</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15, marginTop: 3 }}>合盖：两个问号</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#50676C', marginTop: 4 }}>问号轻轻上下浮动；箱体不动。</Text>
+                    </Box>
+                </Box>
+                <Box style={{ width: 192, height: 264, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                    <Image src="assets/game_chest_open.png" style={{ width: 190, height: 150, objectFit: 'cover' }} />
+                    <Box style={{ padding: '9px 12px' }}>
+                        <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 12, letterSpacing: 1.5, color: '#8A5A2E' }}>02 / ROLL</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15, marginTop: 3 }}>开盖：黄光溢出</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#50676C', marginTop: 4 }}>箱盖 0.35 秒抬到 78°；奖品牌减速。</Text>
+                    </Box>
+                </Box>
+                <Box style={{ width: 192, height: 264, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
+                    <Image src="assets/game_chest_teddy.png" style={{ width: 190, height: 150, objectFit: 'cover' }} />
+                    <Box style={{ padding: '9px 12px' }}>
+                        <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 12, letterSpacing: 1.5, color: '#8B7BF0' }}>03 / LOCK</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15, marginTop: 3 }}>停住：奖品悬停</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#50676C', marginTop: 4 }}>升到 191 cm 高度停住，不再抖动。</Text>
+                    </Box>
+                </Box>
+            </Box>
+            <Box style={{ marginTop: 16, height: 228, background: '#14272F', padding: '18px 20px' }}>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#F2B95C' }}>TIMING CURVE / 补偿与停止</Text>
+                    <Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#9DB4B3' }}>0.35s + 1.65s + 0.32s</Text>
+                </Box>
+                <Box style={{ flexDirection: 'row', gap: 18, marginTop: 12, alignItems: 'center' }}>
+                    <svg width="252" height="132" viewBox="0 0 252 132">
+                        <rect x="0" y="0" width="252" height="132" fill="#10232B" />
+                        <line x1="24" y1="108" x2="236" y2="108" stroke="#567078" strokeWidth="1" />
+                        <line x1="24" y1="108" x2="24" y2="16" stroke="#567078" strokeWidth="1" />
+                        <path d="M24 108 C58 108 78 24 150 24 L222 24" stroke="#F2B95C" strokeWidth="3" fill="none" />
+                        <line x1="150" y1="24" x2="150" y2="108" stroke="#F2B95C" strokeWidth="1" strokeDasharray="3 4" opacity="0.65" />
+                        <circle cx="150" cy="24" r="4" fill="#F2B95C" />
+                        <text x="148" y="122" fill="#9DB4B3" fontSize="9" fontFamily="Arial" textAnchor="middle">0.35s OPEN</text>
+                        <text x="218" y="122" fill="#9DB4B3" fontSize="9" fontFamily="Arial" textAnchor="middle">1.65s LOCK</text>
+                    </svg>
+                    <Box style={{ flex: 1 }}>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15, color: '#F7F2E7' }}>开箱是一个三段节拍</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.3, lineHeight: 1.65, color: '#C9DCD8', marginTop: 6 }}>先快后慢：0.35 s 开盖、1.65 s 滚动、0.32 s 合盖；奖品牌每帧闪现的间隔逐渐拉长，最后 0.35 s 完全停住，给眼睛一个“结果已定”的停顿。</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.3, lineHeight: 1.65, color: '#C9DCD8', marginTop: 6 }}>不使用回弹、挤压拉伸或夸张预备；所有机械动作在 0.3 秒内让玩家看懂“开始了没有”。</Text>
+                    </Box>
+                </Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 534, height: 508, gap: 12 }}>
+            <Box style={{ height: 122, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 26, color: '#178C8C', width: 54 }}>LID</Text>
+                <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17 }}>箱盖 / 奖品：三段式，不带弹跳</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>开盖 0.35 s，滚动 1.65 s，合盖 0.32 s。奖品从 171 cm 升至 191 cm，速度随进度减慢；晶体展示时缓慢自转 90°/s。</Text></Box>
+            </Box>
+            <Box style={{ height: 116, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 26, color: '#C9955E', width: 54 }}>GUN</Text>
+                <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17 }}>武器：抬起要快，后坐要短</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>装备 0.28 s 抬到持握位，移动时轻微摆动；开火后坐 0.20 s 内归零；连发间隔 M1911 为 0.22 s、Ray Gun 为 0.34 s。</Text></Box>
+            </Box>
+            <Box style={{ height: 116, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 26, color: '#8B7BF0', width: 54 }}>BEAM</Text>
+                <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17 }}>光束：一段一段“写”出来</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>每段推进 0.18 s，走完后线宽以 0.17/s 收细；每过一个镜面立刻扣能并改变光束颜色，音高随剩余能量升高，反馈与数值同步。</Text></Box>
+            </Box>
+            <Box style={{ height: 118, background: '#14272F', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 26, color: '#F2B95C', width: 54 }}>UI</Text>
+                <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, color: '#F7F2E7' }}>界面 / 独白：淡入淡出，节奏慢半拍</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.65, color: '#CFDFDB', marginTop: 4 }}>提示牌 0.18–0.20 s 淡入，不弹跳；独白每段停留 4.5–5.5 s，淡出 0.32 s，同一时间只出现一段。失败提示停留至下一次操作。</Text></Box>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 22, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>PROJECT AFTERGLOW / VISUAL DESIGN SPEC</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>10 / 16</Text>
+    </Box>
+</Slide>

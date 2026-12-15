@@ -1,0 +1,61 @@
+<Slide style={{ padding: '44px 56px 28px 56px', width: 1280, height: 720, background: '#F7F4EC', color: '#14272F', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 94 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>PART 05 / COLOR IN CONTEXT</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>08</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12 }}>色彩分层：每件东西只抢属于它的注意力</Text>
+    </Box>
+    <Box style={{ height: 508, flexDirection: 'row', gap: 32 }}>
+        <Box style={{ width: 520, height: 508 }}>
+            <Box style={{ width: 520, height: 384, position: 'relative' }}>
+                <Image src="assets/game_chest_open.png" style={{ width: 520, height: 384, objectFit: 'cover' }} />
+                <Box style={{ position: 'absolute', left: 14, top: 14, padding: '6px 10px', background: 'rgba(7,19,26,0.82)' }}>
+                    <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 1.5, color: '#7FD2CA' }}>REAL SCENE / 开箱黄光与悬浮奖品</Text>
+                </Box>
+            </Box>
+            <Box style={{ marginTop: 14, flexDirection: 'row', gap: 8 }}>
+                <Box style={{ flex: 1, height: 76, background: '#071426', padding: '12px 10px' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#9FC7D8' }}>外景 / 冷底</Text><Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 17, color: '#DDEBF5', marginTop: 2 }}>#071426</Text></Box>
+                <Box style={{ flex: 1, height: 76, background: '#8ED8D0', padding: '12px 10px' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#174B4C' }}>设备 / 中景</Text><Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 17, color: '#0E3034', marginTop: 2 }}>#8ED8D0</Text></Box>
+                <Box style={{ flex: 1, height: 76, background: '#F2B95C', padding: '12px 10px' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#4C3008' }}>事件 / 高光</Text><Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 17, color: '#2D1D05', marginTop: 2 }}>#F2B95C</Text></Box>
+            </Box>
+        </Box>
+        <Box style={{ width: 616, height: 508 }}>
+            <Box style={{ height: 90 }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 20, color: '#14272F' }}>面积预算：75 / 20 / 5</Text>
+                <Box style={{ marginTop: 12, height: 28, flexDirection: 'row', borderRadius: 2, overflow: 'hidden' }}>
+                    <Box style={{ width: 414, height: 28, background: '#8ED8D0' }} />
+                    <Box style={{ width: 110, height: 28, background: '#C9955E' }} />
+                    <Box style={{ width: 28, height: 28, background: '#8B7BF0' }} />
+                </Box>
+                <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#456068' }}>环境 75%：冷底 + 雾白，退到后面</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#8A5A2E' }}>交互 20%</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#5A4CB8' }}>信号 5%</Text>
+                </Box>
+            </Box>
+            <Box style={{ marginTop: 16, gap: 12 }}>
+                <Box style={{ height: 100, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                    <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 28, color: '#178C8C', width: 38 }}>01</Text>
+                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>底景：低饱和、无文字、无纯黑</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>夜窗蓝负责「外面」，雾白与薄荷青负责「里面」。环境永远比交互物暗或灰一档，不与光路抢亮度。</Text></Box>
+                </Box>
+                <Box style={{ height: 100, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                    <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 28, color: '#178C8C', width: 38 }}>02</Text>
+                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>事件：暖色只给可交互与可读</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>木箱、工作灯、发射器与提示牌使用木色 / 琥珀；在冷色环境里，它们像被一束小灯照着，玩家会先看过去。</Text></Box>
+                </Box>
+                <Box style={{ height: 100, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
+                    <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 28, color: '#8B7BF0', width: 38 }}>03</Text>
+                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>信号：紫晶是目标，珊瑚橙是威胁</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>除晶体、插槽与接收器外，不添加紫色装饰；除螃蟹与受击外，不添加珊瑚橙。发光强度可以变化，色相不漂移。</Text></Box>
+                </Box>
+            </Box>
+            <Box style={{ marginTop: 14, height: 46, background: '#14272F', padding: '0 16px', flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 1.5, color: '#F2B95C' }}>LIGHT RULE</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.5, color: '#D6E4E0' }}>窗光冷蓝 #7BABFF · 台灯 2700–3200K · 发光强度变，色相不变</Text>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 22, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>PROJECT AFTERGLOW / VISUAL DESIGN SPEC</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>08 / 16</Text>
+    </Box>
+</Slide>
