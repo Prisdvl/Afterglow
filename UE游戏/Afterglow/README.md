@@ -88,3 +88,10 @@
 - **试玩画面。** [月亮与实验台](Saved/NightWatchFabMoon.png) · [横移后的窗外视差](Saved/NightWatchFabMoonShift.png) · [通关时的维修走廊](Saved/NightWatchFabMoonCorridor.png)。
 
 原始概念来源为 [2026 年 10 月 26 日概念文档](../概念文档_第17组_刘科阳_8002124173.docx)及其[文字提取](../游戏需求提取.txt)。本 README 汇总现行设计、历史版本和后续设想。
+
+## 打包与发布（里程碑 2）
+
+- **一键打包：** 双击 `package_windows.bat`（或手动调用 `RunUAT.bat BuildCookRun`），输出到 `..\..\AfterglowBuild\Windows`。本机已实测 Shipping 打包成功（`BUILD SUCCESSFUL`）：`Afterglow.exe` 为引导程序，内容位于 `Afterglow/Content/Paks/Afterglow-Windows.pak`（约 354 MB，整包约 570 MB）。
+- **打包配置：** `Config/DefaultGame.ini` 中关闭 IoStore / Zen（`bUseIoStore=False`、`bUseZenStore=False`），规避中文工程路径在 Zen oplog 中的编码问题；`Config/DefaultEngine.ini` 的 `[DevOptions.Shaders]` 限制了着色器编译进程数与内存，避免 16 GB 机器上 ShaderCompileWorker 内存不足。
+- **安装程序与免安装包：** `交付/Afterglow_Setup_v1.0.0.exe`（Inno Setup，按当前用户目录安装，创建桌面 / 开始菜单快捷方式与卸载项）与 `交付/Afterglow_Portable_v1.0.0.zip`。
+- **已知限制：** 当前玩法逻辑由 `Content/Python` 的编辑器 Python 驱动（`init_unreal.py` 注册 Slate tick）。打包版不含编辑器 Python 模块：可启动并加载 `AfterglowNightWatchExterior` 场景，但完整的交互玩法需在 UE 编辑器中「播放 → 选中视口」运行；要得到独立可玩版本，需把 `Content/Python` 的运行逻辑迁移到 C++ 或蓝图。
