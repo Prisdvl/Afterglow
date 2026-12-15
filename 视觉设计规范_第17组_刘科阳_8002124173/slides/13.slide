@@ -1,0 +1,57 @@
+<Slide style={{ padding: '36px 56px 22px 56px', width: 1280, height: 720, background: '#F7F4EC', color: '#14272F', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 114 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>PART 10 / USER INTERFACE — HUD</Text>
+            <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>13 / 16</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 36, lineHeight: 1.25, marginTop: 8, color: '#14272F' }}>用户界面设计：五块信息，一眼读完</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.5, marginTop: 4, color: '#4A5E63' }}>HUD 是贴在视口最前方的无光照叠加层：墨青半透明底板、薄荷白文字，琥珀只标当前可做的事与低能量；靠「平面 / 无光照 / 恒定亮度」与受光的 3D 世界分开。</Text>
+    </Box>
+    <Box style={{ height: 432, flexDirection: 'row', gap: 22 }}>
+        <Box style={{ width: 640, height: 432 }}>
+            <Image src="assets/ui_hud_annotated.png" style={{ width: 640, height: 360, objectFit: 'cover' }} />
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.5, lineHeight: 1.5, marginTop: 6, color: '#55696E' }}>HUD 实机标注稿（底图：主关卡 NightWatchFabMoon，1280×720，叠加层不含任何场景光晕或立体投影）。</Text>
+        </Box>
+        <Box style={{ width: 494, height: 432, gap: 7 }}>
+            <Box style={{ height: 78, flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 13, fontWeight: 700, color: '#FFFFFF', background: '#178C8C', width: 26, height: 26, textAlign: 'center', lineHeight: 1.55 }}>1</Text>
+                <Box style={{ width: 458 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15.5, color: '#14272F' }}>当前目标牌 · 顶部居中</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.52, color: '#35484D' }}>一行英文大写短句，随状态切换：FIND THE MISSING CRYSTAL → CRYSTAL ONLINE → EXIT OPEN / ENTER THE SERVICE CORRIDOR。只换字，不弹跳。</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 78, flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 13, fontWeight: 700, color: '#FFFFFF', background: '#178C8C', width: 26, height: 26, textAlign: 'center', lineHeight: 1.55 }}>2</Text>
+                <Box style={{ width: 458 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15.5, color: '#14272F' }}>情境交互提示 · 下中</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.52, color: '#35484D' }}>准星对准可交互物才出现，格式为「E + 动作 + 对象」，如 E TAKE CRYSTAL、E ROTATE MIRROR 2；移开即消失。常驻一行 H hint / R restart / [ ] look speed。</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 68, flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 13, fontWeight: 700, color: '#FFFFFF', background: '#178C8C', width: 26, height: 26, textAlign: 'center', lineHeight: 1.55 }}>3</Text>
+                <Box style={{ width: 458 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15.5, color: '#14272F' }}>准星 · 画面正中心</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.52, color: '#35484D' }}>只有一个「+」；不扩圈、不旋转、不遮光路；通关或倒地时隐藏。</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 76, flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 13, fontWeight: 700, color: '#FFFFFF', background: '#178C8C', width: 26, height: 26, textAlign: 'center', lineHeight: 1.55 }}>4</Text>
+                <Box style={{ width: 458 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15.5, color: '#14272F' }}>生命 / 受击状态 · 左下</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.52, color: '#35484D' }}>细长描边条 + HP 100；高于 30 为薄荷青，≤ 30 切琥珀（M_Workshop_amber），清波回满；不加屏幕血迹。</Text>
+                </Box>
+            </Box>
+            <Box style={{ height: 76, flexDirection: 'row', gap: 10 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 13, fontWeight: 700, color: '#FFFFFF', background: '#178C8C', width: 26, height: 26, textAlign: 'center', lineHeight: 1.55 }}>5</Text>
+                <Box style={{ width: 458 }}>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 15.5, color: '#14272F' }}>独白字幕 · 底部居中</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.52, color: '#35484D' }}>UMG 文本框 WBP_GPTMonologue，墨青 83% 底、米白字、居中折行；每条 4.5–5.5 秒，0.32 秒淡出；与英文提示不同时占同一区域。</Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 32, marginTop: 8, padding: '6px 14px', background: '#14272F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.4, color: '#DCE9E6' }}>布局安全区：上方目标牌离顶 9%，下方提示 / 字幕离底 12%，左右留白 16%；HUD 永远不越过画面中心，血量不做成场景里的 3D 条。</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 10, letterSpacing: 1.4, color: '#8ED8D0' }}>HUD / IN-WORLD OVERLAY</Text>
+    </Box>
+</Slide>

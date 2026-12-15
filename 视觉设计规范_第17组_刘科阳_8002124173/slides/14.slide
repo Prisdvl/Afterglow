@@ -1,0 +1,40 @@
+<Slide style={{ padding: '34px 56px 22px 56px', width: 1280, height: 720, background: '#0D2028', color: '#F4EFE4', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 110 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#7FD2CA' }}>PART 10 / USER INTERFACE — SCREEN PROTOTYPES</Text>
+            <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#8FA8A8' }}>14 / 16</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 35, lineHeight: 1.25, marginTop: 8, color: '#FBF7EC' }}>界面原型：主菜单、暂停与班次结算</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.6, lineHeight: 1.5, marginTop: 4, color: '#B7CCCA' }}>三屏均为团队构想的界面原型稿（尚未实装）；与 HUD 共用同一套墨青 / 薄荷青 / 琥珀色板、1px 直角描边与信息层级，背景始终是实时关卡。</Text>
+    </Box>
+    <Box style={{ height: 490, flexDirection: 'row', gap: 16 }}>
+        <Box style={{ width: 376, height: 490, background: '#142A33', border: '1px solid #25444D', padding: '10px 10px 10px 10px' }}>
+            <Image src="assets/ui_main_menu.png" style={{ width: 354, height: 199, objectFit: 'cover' }} />
+            <Box style={{ padding: '9px 4px 0 4px' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 10.5, letterSpacing: 1.8, color: '#7FD2CA' }}>01 / MAIN MENU</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, lineHeight: 1.35, marginTop: 3, color: '#FBF7EC' }}>值班主菜单</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.6, marginTop: 4, color: '#C6D8D5' }}>左栏大标题「余光计划 / 最后一束光」配四个入口：开始值班、读取值班记录、设置、制作名单；右侧半透明「值班记录 01」卡展示最佳用时、抵达能量、有效反射与余量评级。背景是实时实验室内景，左侧 45% 叠深青渐变托字。</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 376, height: 490, background: '#142A33', border: '1px solid #25444D', padding: '10px 10px 10px 10px' }}>
+            <Image src="assets/ui_pause.png" style={{ width: 354, height: 199, objectFit: 'cover' }} />
+            <Box style={{ padding: '9px 4px 0 4px' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 10.5, letterSpacing: 1.8, color: '#F2B95C' }}>02 / PAUSE — STANDBY</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, lineHeight: 1.35, marginTop: 3, color: '#FBF7EC' }}>暂停面板 · 待机</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.6, marginTop: 4, color: '#C6D8D5' }}>打开即冻结世界与计时。左栏米白操作区：继续值班 / 重新值班 / 视角灵敏度 / 返回主菜单；右栏深青「值班手册」速查 WASD、鼠标、空格、E、H、R、方括号与 Esc。两栏硬分界，像仪器的面板与铭牌。</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 376, height: 490, background: '#142A33', border: '1px solid #25444D', padding: '10px 10px 10px 10px' }}>
+            <Image src="assets/ui_result.png" style={{ width: 354, height: 199, objectFit: 'cover' }} />
+            <Box style={{ padding: '9px 4px 0 4px' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 10.5, letterSpacing: 1.8, color: '#B9AEFF' }}>03 / RESULT — SHIFT COMPLETE</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, lineHeight: 1.35, marginTop: 3, color: '#FBF7EC' }}>班次结算 · 余量评级</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.6, marginTop: 4, color: '#C6D8D5' }}>以「余量评级」为结论：值班用时 03:42、抵达能量 2/4、有效反射 04 次、光路判定通过，余量评价「稳定通关」；下方「再值一班 / 返回主菜单」。不撒花、不弹星级，评级只由剩余能量与用时决定。</Text>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 34, marginTop: 8, padding: '6px 14px', background: '#142A33', borderLeft: '3px solid #7FD2CA', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.8, lineHeight: 1.4, color: '#CFDFDB' }}>三屏共同规则：直角 1px 线框 + 透明度分区，不用圆角卡片堆叠；主操作实心琥珀，次操作薄荷青描边；数据一律右对齐等宽数字；四周保留 56px 安全边距。</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 10, letterSpacing: 1.4, color: '#8ED8D0' }}>PROTOTYPES</Text>
+    </Box>
+</Slide>

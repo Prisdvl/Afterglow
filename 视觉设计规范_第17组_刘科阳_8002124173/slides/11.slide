@@ -1,0 +1,43 @@
+<Slide style={{ padding: '44px 56px 28px 56px', width: 1280, height: 720, background: '#0D2028', color: '#F4EFE4', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 94 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#7FD2CA' }}>PART 08 / ADDITIONAL VISUALS</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#8FA8A8' }}>11</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12, color: '#FBF7EC' }}>附加视觉元素：先保证光路可读，再加气氛</Text>
+    </Box>
+    <Box style={{ height: 508, flexDirection: 'row', gap: 32 }}>
+        <Box style={{ width: 552, height: 508 }}>
+            <Box style={{ width: 552, height: 420, position: 'relative' }}>
+                <Image src="assets/game_beam.png" style={{ width: 552, height: 420, objectFit: 'cover' }} />
+                <Box style={{ position: 'absolute', left: 14, top: 14, padding: '6px 10px', background: 'rgba(7,19,26,0.84)' }}>
+                    <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 1.5, color: '#F2B95C' }}>GAMEPLAY-CRITICAL / 光束与镜面</Text>
+                </Box>
+            </Box>
+            <Box style={{ marginTop: 12, padding: '12px 16px', background: '#142A33', borderLeft: '3px solid #7FD2CA' }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.6, lineHeight: 1.65, color: '#CFDFDB' }}>光束在镜面之间折返，剩余能量 ≥ 3 时为薄荷青、低于 3 时为琥珀；它不是特效，而是把“还能走几步”直接画在空间里。</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 528, height: 508, gap: 16 }}>
+            <Box style={{ height: 148 }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#7FD2CA' }}>01 / PURE ATMOSPHERE</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 19, color: '#F7F2E7', marginTop: 5 }}>视差外景：窗框是前景，星空是远景</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.72, color: '#C6D8D5', marginTop: 6 }}>四扇有厚度的观察窗通向独立外景层：星空、远月、行星与天线分处不同距离。横向移动时窗框会遮住它们，形成视差。它不参与碰撞与解谜，属于纯氛围装饰。</Text>
+            </Box>
+            <Box style={{ height: 160, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.14)' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#F2B95C' }}>02 / GAMEPLAY FEEDBACK</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 19, color: '#F7F2E7', marginTop: 5 }}>信号灯：只有状态，没有装饰性闪烁</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.72, color: '#C6D8D5', marginTop: 6 }}>分段光束、四格能量表、接收器、门框指示灯与镜面反光属于玩法反馈，不能当装饰处理。接收器点亮后门框由暗转亮；镜面每次旋转只做一次短促亮边，不做持续呼吸灯，避免和可交互提示混淆。</Text>
+            </Box>
+            <Box style={{ height: 156, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.14)' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#B9AEFF' }}>03 / LIGHT & DUST</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 19, color: '#F7F2E7', marginTop: 5 }}>微尘、窗光与 Bloom：看得见，但不挡准星</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.72, color: '#C6D8D5', marginTop: 6 }}>工作灯锥内放少量浮尘，窗外冷蓝溢光只照到窗边，Bloom 半径不超过发光体宽度的一半。美术负责色相、贴图、粒子密度；程序负责可见性、性能预算与状态触发。雨雪、电弧、镜头污渍、色差与动态模糊一律不做。</Text>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 22, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#8FA8A8' }}>PROJECT AFTERGLOW / VISUAL DESIGN SPEC</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#8FA8A8' }}>11 / 16</Text>
+    </Box>
+</Slide>

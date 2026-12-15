@@ -1,0 +1,79 @@
+<Slide style={{ padding: '32px 56px 20px 56px', width: 1280, height: 720, background: '#F7F4EC', color: '#14272F', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 100 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>REFERENCES / 参考来源与许可</Text>
+            <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>16 / 16</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 34, lineHeight: 1.25, marginTop: 7, color: '#14272F' }}>参考文献：每一张参考图、每一段参考声都能追溯</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12, lineHeight: 1.45, marginTop: 4, color: '#4A5E63' }}>分组与许可：外部图像、音乐仅用于课程内部视觉方向讨论，未打入游戏包；实机截图、概念稿、UI 原型与合成音效为团队原创。所有链接访问日期均为 2026-12-15。</Text>
+    </Box>
+    <Box style={{ height: 520, flexDirection: 'row', gap: 26 }}>
+        <Box style={{ width: 570, gap: 7 }}>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R1]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>BULKHEAD. The Turing Test. Steam (app 499520), 2016. https://store.steampowered.com/app/499520/The_Turing_Test/ — 收录商店页截图 2 张（冷青舱室、传感点机器人），仅取氛围。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R2]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Valve. Portal 2. Steam (app 620), 2011. https://store.steampowered.com/app/620/Portal_2/ — 收录商店页截图 2 张（蓝色圆形能量口、设施走廊），仅取能量口图形。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R3]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>KeokeN Interactive. Deliver Us The Moon. Steam (app 428660), 2019. https://store.steampowered.com/app/428660/Deliver_Us_The_Moon/ — 收录商店页截图 1 张（窗外轨道工业站），仅取冷蓝外景。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R4]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>PolyNestLab Studio. Cosmic Retro: Laboratory 1. Fab listing. https://www.fab.com/listings/5d683f61-758b-4ed8-a482-b36ee0dd62d7 — 素材包封面与陈设；说明另见 unrealengine.com 论坛帖 2861221，已购用于场景。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R5]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Scott Buckley. “Signal to Noise.” CC BY 4.0. https://www.scottbuckley.com.au/library/signal-to-noise/ — 仅作情绪与节奏参考，未实装；署名格式以曲目页为准。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R6]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Scott Buckley. “Machina.” CC BY 4.0. https://www.scottbuckley.com.au/library/machina — 仅作机房底噪与低频脉冲参考，未实装。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 34, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#178C8C' }}>[R7]</Text>
+                <Text style={{ width: 528, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Scott Buckley. “Ephemera.” CC BY 4.0. https://www.scottbuckley.com.au/library/ephemera — 仅作安静残响参考，未实装。</Text>
+            </Box>
+            <Box style={{ height: 64, marginTop: 2, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '8px 12px' }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.2, lineHeight: 1.55, color: '#405358' }}>许可说明：CC BY 4.0 允许署名后再分发；本组仅在 PPT 中内嵌曲目链接供试听，不下载、不混入游戏音频；实装音效全部为自制合成 WAV（见 PART 02）。</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 520, gap: 7 }}>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 38, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#8A5A2E' }}>[R8]</Text>
+                <Text style={{ width: 472, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>NASA. “Cupola, Expedition 38.” ISS038-E-013587. https://images.nasa.gov/details/iss038e013587 — 公有领域；仅取穹顶厚窗框与多格玻璃构造。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 38, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#8A5A2E' }}>[R9]</Text>
+                <Text style={{ width: 472, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>NASA. “Destiny Laboratory, Expedition 7.” ISS007-E-11800. https://images.nasa.gov/details/iss007e11800 — 公有领域；仅取设备密排与主通道关系。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 38, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#8A5A2E' }}>[R10]</Text>
+                <Text style={{ width: 472, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>NASA Goddard. “Full Moon.” GSFC_20171208_Archive_e001861. https://images.nasa.gov/details/GSFC_20171208_Archive_e001861 — 公有领域；仅取月海灰阶与低对比层次。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 38, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#8A5A2E' }}>[R11]</Text>
+                <Text style={{ width: 472, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Pexels. “Photo of Single Crab on Sand.” Photo 4254201. https://www.pexels.com/photo/photo-of-single-crab-on-sand-4254201/ — Pexels License；仅取甲壳与紧凑步足比例。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 38, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#8A5A2E' }}>[R12]</Text>
+                <Text style={{ width: 472, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Pexels. “Various Laboratory Glasswares on a Sheet of Patient Diagnosis Form.” Photo 7723529. https://www.pexels.com/photo/various-laboratory-glasswares-on-a-sheet-of-patient-diagnosis-form-7723529/ — Pexels License；仅取瓶罐与记录单。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Text style={{ width: 38, fontFamily: 'Arial', fontSize: 10.4, fontWeight: 700, color: '#8A5A2E' }}>[R13]</Text>
+                <Text style={{ width: 472, fontFamily: 'Microsoft YaHei', fontSize: 10.4, lineHeight: 1.56, color: '#2C4045' }}>Pexels. “Bunch of Quartz Crystal.” Photo 2942849. https://www.pexels.com/photo/bunch-of-quartz-crystal-2942849/ — Pexels License；仅取晶面切角与半透明折射的简化。</Text>
+            </Box>
+            <Box style={{ marginTop: 2, background: '#14272F', padding: '9px 13px' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 10, letterSpacing: 1.6, color: '#8ED8D0' }}>TEAM ORIGINALS / 第17组原创与实装说明</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.2, lineHeight: 1.58, marginTop: 3, color: '#DCE9E6' }}>概念稿、UI 原型、关卡实机截图与合成音效均属余光计划小组；概念图由生成式草稿辅助并人工修订，只作方向探索；游戏内不包含任何外部图片或音乐。</Text>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 32, marginTop: 8, padding: '6px 14px', background: '#14272F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.8, lineHeight: 1.4, color: '#DCE9E6' }}>引用方式：正文以 [R#] 编号标注 + 参考图卡内嵌原页面链接；所有外部素材仅用于课程内部讨论，不随游戏分发。</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 10, letterSpacing: 1.4, color: '#8ED8D0' }}>REFERENCES · PROJECT AFTERGLOW</Text>
+    </Box>
+</Slide>

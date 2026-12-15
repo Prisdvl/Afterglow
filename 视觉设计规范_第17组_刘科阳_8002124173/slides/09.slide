@@ -1,0 +1,61 @@
+<Slide style={{ padding: '44px 56px 28px 56px', width: 1280, height: 720, background: '#F7F4EC', color: '#14272F', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+    <Box style={{ height: 94 }}>
+        <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>PART 06 / LINE & MATERIAL</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>09</Text>
+        </Box>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12 }}>线条与材质：硬边低模，柔和打光</Text>
+    </Box>
+    <Box style={{ height: 508, flexDirection: 'row', gap: 30 }}>
+        <Box style={{ width: 542, height: 508 }}>
+            <Image src="assets/game_socket.png" style={{ width: 542, height: 360, objectFit: 'cover' }} />
+            <Box style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
+                <Box style={{ flex: 1, height: 112, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '10px 10px' }}>
+                    <Box style={{ height: 38, background: '#F2EEE4', border: '1px solid #D9D3C4' }} />
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 12, marginTop: 7 }}>哑光搪瓷</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.5, lineHeight: 1.4, color: '#607376' }}>粗糙 0.7 · 纯色</Text>
+                </Box>
+                <Box style={{ flex: 1, height: 112, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '10px 10px' }}>
+                    <Box style={{ height: 38, background: '#C9955E' }}>
+                        <Box style={{ height: 38, background: 'rgba(92,55,24,0.22)' }} />
+                    </Box>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 12, marginTop: 7 }}>粗木纹</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.5, lineHeight: 1.4, color: '#607376' }}>低对比 · 只做中景</Text>
+                </Box>
+                <Box style={{ flex: 1, height: 112, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '10px 10px' }}>
+                    <Box style={{ height: 38, background: '#BFE0E4' }} />
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 12, marginTop: 7 }}>镜面玻璃</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.5, lineHeight: 1.4, color: '#607376' }}>高光清晰 · 不脏</Text>
+                </Box>
+                <Box style={{ flex: 1, height: 112, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '10px 10px' }}>
+                    <Box style={{ height: 38, background: '#8B7BF0' }} />
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 12, marginTop: 7 }}>自发光</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10.5, lineHeight: 1.4, color: '#607376' }}>Unlit · 边缘柔光</Text>
+                </Box>
+            </Box>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#607376', marginTop: 8 }}>实机：晶体的硬棱面与插槽圆环，是全场景唯一允许出现紫色高光的对象。</Text>
+        </Box>
+        <Box style={{ width: 584, height: 508, gap: 15 }}>
+            <Box style={{ height: 112, background: '#FFFFFF', borderLeft: '4px solid #14272F', padding: '11px 16px' }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 18 }}>轮廓：不描边，靠倒角与明度分层</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.62, color: '#40575E', marginTop: 4 }}>所有硬表面保留 2–4 段切角，物体边缘由受光面 / 背光面的明度差分开；禁止 2D 黑色描边、手绘抖动线与卡通轮廓光。远景物体可减切角段数，但不能变回锐利 90°。</Text>
+            </Box>
+            <Box style={{ height: 112, background: '#FFFFFF', borderLeft: '4px solid #C9955E', padding: '11px 16px' }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 18 }}>材质：低模 PBR，哑光为主，高光只给功能物</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.62, color: '#40575E', marginTop: 4 }}>墙面、设备外壳用纯色哑光材质（粗糙度约 0.65–0.85）；木箱保留粗颗粒木纹，但压低对比度；镜面、玻璃、晶体与发光条才允许清晰高光与反射。</Text>
+            </Box>
+            <Box style={{ height: 112, background: '#FFFFFF', borderLeft: '4px solid #178C8C', padding: '11px 16px' }}>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 18 }}>纹理与笔触：不做手绘笔触，统一程序化颗粒</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.62, color: '#40575E', marginTop: 4 }}>大面墙板用 4 px/cm 纹素密度，近景木箱与手持物 8 px/cm；不叠加脏迹贴花，接缝、划痕仅作为低频粗糙度变化保留。全组统一使用同一套倒角宽度与噪声颗粒，不混用写实扫描材质。</Text>
+            </Box>
+            <Box style={{ height: 128, background: '#14272F', padding: '16px 20px', borderLeft: '4px solid #F2B95C' }}>
+                <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#F2B95C' }}>EMISSIVE CONTRACT / 发光约定</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.7, color: '#D6E4E0', marginTop: 6 }}>只有光束、灯带、屏幕、接收器与晶体使用自发光。发光体不投射阴影，Bloom 半径不超过物体自身宽度的一半；低能量时只把光束与仪表从薄荷青切到琥珀，不改变场景灯色。</Text>
+            </Box>
+        </Box>
+    </Box>
+    <Box style={{ height: 22, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>PROJECT AFTERGLOW / VISUAL DESIGN SPEC</Text>
+        <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 2, color: '#607376' }}>09 / 16</Text>
+    </Box>
+</Slide>
