@@ -4,8 +4,8 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>PART 09 / CONCEPT DESIGN</Text>
             <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>12 / 16</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 36, lineHeight: 1.25, marginTop: 10, color: '#14272F' }}>概念设计：三个方向，最后留下「轨道上的夜班」</Text>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.5, marginTop: 5, color: '#4A5E63' }}>早期概念探索用小图和文字记录角色 / 场景 / 元素的设计细节，用来比较方向而不是直接当素材；确定方向 A 后再进入配色、材质与建模。</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 36, lineHeight: 1.25, marginTop: 10, color: '#14272F' }}>概念设计：三个方向探索与最终选定方案</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.5, marginTop: 5, color: '#4A5E63' }}>早期概念探索以小图与文字记录角色、场景与元素的设计细节，用于方案比较而非直接作为素材使用；确定方向 A 后再进入配色、材质与建模阶段。</Text>
     </Box>
     <Box style={{ height: 502, flexDirection: 'row', gap: 16 }}>
         <Box style={{ width: 378, height: 502, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
@@ -16,8 +16,8 @@
                     <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10, color: '#FFFFFF', background: '#178C8C', padding: '2px 7px' }}>已采用 · 主关卡</Text>
                 </Box>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 18, lineHeight: 1.35, marginTop: 4, color: '#14272F' }}>A　轨道夜班 · 月下实验室</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.62, marginTop: 4, color: '#35484D' }}>角色：24 cm 维修机器人，雾白与薄荷青外壳，胸口一点琥珀工作灯。场景：停摆的空间能源实验室，象牙白墙板、薄荷青设备与四格观察窗，窗外悬着过大的月亮。元素：木箱、样品舱、双屏分析仪、盆栽与紫晶插槽，冷底中只保留暖色工作灯。</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.5, marginTop: 5, color: '#178C8C' }}>判断：尺度反差与克制的暖意，最贴合第一人称光路解谜。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.62, marginTop: 4, color: '#35484D' }}>角色：24 cm 维修机器人，雾白与薄荷青外壳，胸口设有一处琥珀色工作灯。场景：停摆的空间能源实验室，象牙白墙板、薄荷青设备与四格观察窗，窗外为视直径偏大的月亮。元素：木箱、样品舱、双屏分析仪、盆栽与紫晶插槽，冷底中只保留暖色工作灯。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.5, marginTop: 5, color: '#178C8C' }}>结论：尺度反差与克制的暖意最贴合第一人称光路解谜，采用。</Text>
             </Box>
         </Box>
         <Box style={{ width: 378, height: 502, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
@@ -28,8 +28,8 @@
                     <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 10, color: '#FFFFFF', background: '#8A5A2E', padding: '2px 7px' }}>未采用</Text>
                 </Box>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 18, lineHeight: 1.35, marginTop: 4, color: '#14272F' }}>B　潮涌档案库</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.62, marginTop: 4, color: '#35484D' }}>角色：斑驳铜锈的小机器人剪影，几乎被高柜的阴影吞没。场景：被潮水淹没的深层数据档案馆，暗靛蓝水面、锈红压力门与绿色应急灯，没有窗和星空。元素：成排档案柜、水面反光与悬吊管线，整体低照度、压迫。</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.5, marginTop: 5, color: '#8A5A2E' }}>判断：阴冷窒息，与「安静、精确，还有一点暖意」相反，放弃。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.62, marginTop: 4, color: '#35484D' }}>角色：带斑驳铜锈的小机器人剪影，几乎被高柜阴影遮蔽。场景：被潮水淹没的深层数据档案馆，暗靛蓝水面、锈红压力门与绿色应急灯，没有窗和星空。元素：成排档案柜、水面反光与悬吊管线，整体低照度、压迫。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.5, marginTop: 5, color: '#8A5A2E' }}>结论：整体阴冷压抑，与核心主题相悖，不采用。</Text>
             </Box>
         </Box>
         <Box style={{ width: 378, height: 502, background: '#FFFFFF', border: '1px solid #DED9CE' }}>
@@ -41,12 +41,12 @@
                 </Box>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 18, lineHeight: 1.35, marginTop: 4, color: '#14272F' }}>C　夕照玩具工坊</Text>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.4, lineHeight: 1.62, marginTop: 4, color: '#35484D' }}>角色：工作台前托举发光晶体的小机器人，比例圆润像玩具。场景：夕阳下的暖木玩具工坊，奶油墙、木架、珊瑚橙柜与金色圆窗。元素：黄铜装置、盆栽与悬浮晶体，色调偏甜、偏童话。</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.5, marginTop: 5, color: '#8A5A2E' }}>判断：俏皮温馨削弱废弃实验室的孤独与仪器可信度，放弃。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11, lineHeight: 1.5, marginTop: 5, color: '#8A5A2E' }}>结论：风格偏甜、偏童话，削弱废弃实验室的孤寂感与仪器可信度，不采用。</Text>
             </Box>
         </Box>
     </Box>
     <Box style={{ height: 34, marginTop: 10, padding: '7px 14px', background: '#14272F', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.4, color: '#DCE9E6' }}>概念图由团队用生成式草稿工具辅助绘制并人工修订，仅作方向探索，不是实装贴图或模型；A 的色板与陈设逻辑进入主关卡。</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.4, color: '#DCE9E6' }}>概念图由团队借助生成式草稿工具绘制并人工修订，仅用于方向探索，不作为实装贴图或模型；方向 A 的色板与陈设逻辑进入主关卡。</Text>
         <Text style={{ fontFamily: 'Arial', fontSize: 10, letterSpacing: 1.4, color: '#8ED8D0' }}>TEAM ORIGINALS</Text>
     </Box>
 </Slide>

@@ -4,16 +4,16 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>CORE THEME / 核心主题陈述</Text>
             <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2, color: '#5C7276' }}>02</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 42, lineHeight: 1.2, letterSpacing: 1, marginTop: 14 }}>安静、精确，还有一点暖意</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 42, lineHeight: 1.2, letterSpacing: 1, marginTop: 14 }}>寂静空间中的秩序与暖意</Text>
     </Box>
     <Box style={{ height: 510, flexDirection: 'row', gap: 44 }}>
         <Box style={{ width: 656, height: 510, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: 'Source Han Serif SC', fontSize: 24, lineHeight: 1.88, color: '#253B43' }}>《余光计划：最后一束光》把玩家放进一座停在轨道上的废弃空间能源实验室：窗外是深靛色的宇宙与一轮过大、过近的月亮，室内是雾白墙板、薄荷青设备与一小片一小片琥珀色工作灯，所有东西都干净、安静，却比一个二十四厘米高的维修机器人巨大得多。我们希望玩家先感到被遗弃后的寂静与微小，再在一束分段亮起的光、一声清脆的反射、一格一格变化的能量读数里，重新获得对空间的掌控和「还能做点什么」的暖意；整体气质是温和的复古科考站，不是阴冷的恐怖实验室，也不是喧闹的玩笑。</Text>
+            <Text style={{ fontFamily: 'Source Han Serif SC', fontSize: 24, lineHeight: 1.88, color: '#253B43' }}>《余光计划：最后一束光》将玩家置于一座停留在轨道上的废弃空间能源实验室。窗外是深靛色宇宙与一轮视直径偏大的月亮。室内为雾白色墙板、薄荷青设备与局部琥珀色工作灯。空间整体洁净、安静，与约二十四厘米高的维修机器人形成显著的尺度反差。设计希望玩家先感受到废弃环境中的寂静与自身尺度的微小，再通过分段点亮的光束、清晰的反射反馈与逐格变化的能量读数，逐步建立对空间的掌控感与完成目标的积极情绪。整体风格取向为温和的复古科考站，避免恐怖实验室的阴冷感与喧闹喜剧化的处理。</Text>
         </Box>
         <Box style={{ width: 460, height: 510, position: 'relative' }}>
             <Image src="assets/game_climb_up.png" style={{ width: 460, height: 510, objectFit: 'cover' }} />
             <Box style={{ position: 'absolute', left: 0, bottom: 0, width: 460, height: 90, background: 'linear-gradient(180deg, rgba(5,18,25,0) 0%, rgba(5,18,25,0.78) 100%)' }} />
-            <Text style={{ position: 'absolute', left: 18, bottom: 16, width: 420, fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.5, color: '#EAF2EE' }}>从地面仰望实验台：机器人的视线高度只有 22 cm，家具像建筑一样压在头顶。</Text>
+            <Text style={{ position: 'absolute', left: 18, bottom: 16, width: 420, fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.5, color: '#EAF2EE' }}>机器人视角仰望实验台：视线高度 22 cm，家具在画面中形成建筑般的体量。</Text>
         </Box>
     </Box>
     <Box style={{ height: 22, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

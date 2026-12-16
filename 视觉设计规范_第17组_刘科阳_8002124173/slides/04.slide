@@ -4,7 +4,7 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#7FD2CA' }}>PART 02 / SOUND REFERENCES</Text>
             <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#8FA8A8' }}>04</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12, color: '#FBF7EC' }}>音效参考：先听见空间，再听见反馈</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12, color: '#FBF7EC' }}>音效参考：环境层与反馈层的分层设计</Text>
     </Box>
     <Box style={{ height: 500, flexDirection: 'row', gap: 26 }}>
         <Box style={{ width: 742, height: 500, gap: 14 }}>
@@ -20,7 +20,7 @@
                         <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 1.5, color: '#F2B95C' }}>MAIN MENU / ENDING</Text>
                     </Box>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#8FD4CD', marginTop: 3 }}>Scott Buckley · CC BY 4.0</Text>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.65, color: '#D5E2DE', marginTop: 6 }}>大提琴与暖合成器铺底，暗色但不绝望。参考它如何让孤独保留一点希望，用于主菜单与结算段。</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.65, color: '#D5E2DE', marginTop: 6 }}>大提琴与暖合成器铺底，色调偏暗但保留希望感。借鉴其以暖音色缓解孤寂感的处理，用于主菜单与结算段。</Text>
                     <Text href="https://www.scottbuckley.com.au/library/signal-to-noise/" style={{ fontFamily: 'Arial', fontSize: 10.5, color: '#7FD2CA', marginTop: 4, textDecoration: 'underline' }}>scottbuckley.com.au/library/signal-to-noise [R5]</Text>
                 </Box>
             </Box>
@@ -36,7 +36,7 @@
                         <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 1.5, color: '#7FD2CA' }}>AMBIENT BED</Text>
                     </Box>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#8FD4CD', marginTop: 3 }}>Scott Buckley · CC BY 4.0</Text>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.65, color: '#D5E2DE', marginTop: 6 }}>故障感电子环境音，带 80 年代科幻配乐语汇。参考低频脉冲怎样提示「机器仍在运行」而不抢走注意力。</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.65, color: '#D5E2DE', marginTop: 6 }}>故障感电子环境音，带有 80 年代科幻配乐语汇。借鉴其以低频脉冲提示设备仍在运行、且不干扰主要听觉信息的做法。</Text>
                     <Text href="https://www.scottbuckley.com.au/library/machina/" style={{ fontFamily: 'Arial', fontSize: 10.5, color: '#7FD2CA', marginTop: 4, textDecoration: 'underline' }}>scottbuckley.com.au/library/machina [R6]</Text>
                 </Box>
             </Box>
@@ -52,14 +52,14 @@
                         <Text style={{ fontFamily: 'Arial', fontSize: 11, letterSpacing: 1.5, color: '#B9AEFF' }}>EXPLORATION / QUIET</Text>
                     </Box>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#B9AEFF', marginTop: 3 }}>Scott Buckley · CC BY 4.0</Text>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.65, color: '#D5E2DE', marginTop: 6 }}>海滩实地录音、大提琴与飘移合成器。参考「空房间仍有呼吸」的底噪层次，用于攀爬与读日志的安静段落。</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.2, lineHeight: 1.65, color: '#D5E2DE', marginTop: 6 }}>海滩实地录音、大提琴与飘移合成器。借鉴其室内底噪与残响的层次处理，用于攀爬与阅读日志的安静段落。</Text>
                     <Text href="https://www.scottbuckley.com.au/library/ephemera/" style={{ fontFamily: 'Arial', fontSize: 10.5, color: '#B9AEFF', marginTop: 4, textDecoration: 'underline' }}>scottbuckley.com.au/library/ephemera [R7]</Text>
                 </Box>
             </Box>
         </Box>
         <Box style={{ width: 400, height: 500, background: '#14272F', padding: '22px 24px' }}>
             <Text style={{ fontFamily: 'Arial', fontSize: 12, letterSpacing: 2, color: '#F2B95C' }}>IN-GAME ORIGINALS / 已实装</Text>
-            <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 24, color: '#F7F2E7', marginTop: 8 }}>六个合成音，全部自制</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 24, color: '#F7F2E7', marginTop: 8 }}>六条自制合成音效</Text>
             <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.5, lineHeight: 1.65, color: '#AFC5C3', marginTop: 6 }}>由 <Text style={{ fontFamily: 'Arial', fontSize: 12 }}>workshop_audio.py</Text> 按音符包络写入 WAV，再导入 UE；不使用外部音频素材。</Text>
             <Box style={{ marginTop: 14, gap: 9 }}>
                 <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 7, borderBottom: '1px solid rgba(255,255,255,0.1)' }}><Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 14, color: '#F2B95C', width: 72 }}>LATCH</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.5, color: '#D9E6E2', flex: 1 }}>箱扣 / 日志翻页 · 两段短促下扫</Text><Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#8FA8A8' }}>0.12s</Text></Box>

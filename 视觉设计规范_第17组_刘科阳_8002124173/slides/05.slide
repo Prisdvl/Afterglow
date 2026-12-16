@@ -5,8 +5,8 @@
             <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>05</Text>
         </Box>
         <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 12 }}>
-            <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5 }}>实景照片：把设计元素落回真实物体</Text>
-            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.5, color: '#607376' }}>先看真实物体，再做风格化；不从别人的画里再描一遍</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5 }}>实景照片：设计元素的实物参照</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13.5, color: '#607376' }}>先依据真实物体建立形态认知，再进行风格化概括</Text>
         </Box>
     </Box>
     <Box style={{ height: 466, flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
@@ -14,7 +14,7 @@
             <Image src="assets/photo_iss_cupola.jpg" style={{ width: 376, height: 138, objectFit: 'cover' }} />
             <Box style={{ padding: '8px 12px' }}>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13.5 }}>国际空间站「穹顶舱」</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>取用：厚窗框与多格玻璃，转成四扇有纵深的观察窗。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>借鉴：厚窗框与多格玻璃，转化为四扇有纵深的观察窗。</Text>
                 <Text href="https://images.nasa.gov/details/iss038e013587" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 2 }}>NASA · ISS038E013587 [R8]</Text>
             </Box>
         </Box>
@@ -22,7 +22,7 @@
             <Image src="assets/photo_iss_lab.jpg" style={{ width: 376, height: 138, objectFit: 'cover' }} />
             <Box style={{ padding: '8px 12px' }}>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13.5 }}>「命运号」实验舱内部</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>取用：设备沿墙密排但留出主通道，形成可读的科研杂乱。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>借鉴：设备沿墙密排并留主通道，形成可辨的科研陈设。</Text>
                 <Text href="https://images.nasa.gov/details/iss007e11800" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 2 }}>NASA · ISS007E11800 [R9]</Text>
             </Box>
         </Box>
@@ -30,7 +30,7 @@
             <Image src="assets/photo_fullmoon.jpg" style={{ width: 376, height: 138, objectFit: 'cover' }} />
             <Box style={{ padding: '8px 12px' }}>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13.5 }}>满月正面</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>取用：月海与环形山的冷暖灰阶，做低对比背景，不抢光束。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>借鉴：月海与环形山的冷暖灰阶，用于低对比背景。</Text>
                 <Text href="https://images.nasa.gov/details/GSFC_20171208_Archive_e001861" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 2 }}>NASA · GSFC 2017 Archive [R10]</Text>
             </Box>
         </Box>
@@ -38,7 +38,7 @@
             <Image src="assets/photo_crab.jpg" style={{ width: 376, height: 138, objectFit: 'cover' }} />
             <Box style={{ padding: '8px 12px' }}>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13.5 }}>沙滩上的螃蟹</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>取用：橙红甲壳与紧凑步足，简化为方体 + 短腿，远处也认得出。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>借鉴：橙红甲壳与紧凑步足，简化为方体与短腿。</Text>
                 <Text href="https://www.pexels.com/photo/photo-of-single-crab-on-sand-4254201/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 2 }}>Pexels · Oleg Kotelskiy [R11]</Text>
             </Box>
         </Box>
@@ -46,7 +46,7 @@
             <Image src="assets/photo_glassware.jpg" style={{ width: 376, height: 138, objectFit: 'cover' }} />
             <Box style={{ padding: '8px 12px' }}>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13.5 }}>实验室玻璃器皿与记录单</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>取用：蓝白表单、玻璃反光与成组瓶罐，支撑值班日志的可信度。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>借鉴：蓝白表单、玻璃反光与瓶罐，增强日志可信度。</Text>
                 <Text href="https://www.pexels.com/photo/various-laboratory-glasswares-on-a-sheet-of-patient-diagnosis-form-7723529/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 2 }}>Pexels · Tara Winstead [R12]</Text>
             </Box>
         </Box>
@@ -54,7 +54,7 @@
             <Image src="assets/photo_quartz.jpg" style={{ width: 376, height: 138, objectFit: 'cover' }} />
             <Box style={{ padding: '8px 12px' }}>
                 <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 13.5 }}>石英晶簇</Text>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>取用：半透明蓝色棱面与内部折射，转成低模紫蓝晶体与内发光。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, lineHeight: 1.5, color: '#4F666B', marginTop: 2 }}>借鉴：半透明蓝色棱面与折射，转为低模紫蓝晶体。</Text>
                 <Text href="https://www.pexels.com/photo/bunch-of-quartz-crystal-2942849/" style={{ fontFamily: 'Arial', fontSize: 10, color: '#178C8C', marginTop: 2 }}>Pexels · 2942849 [R13]</Text>
             </Box>
         </Box>

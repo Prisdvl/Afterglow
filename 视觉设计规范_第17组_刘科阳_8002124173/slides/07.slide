@@ -4,12 +4,12 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#7FD2CA' }}>PART 05 / COLOR SYSTEM</Text>
             <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#8FA8A8' }}>07</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12, color: '#FBF7EC' }}>色彩方案：冷色做空间，暖色做事件</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12, color: '#FBF7EC' }}>色彩方案：冷色构建空间，暖色标记事件</Text>
     </Box>
     <Box style={{ height: 510, flexDirection: 'row', gap: 28 }}>
         <Box style={{ width: 518, height: 510 }}>
             <Image src="assets/game_crystal.png" style={{ width: 518, height: 432, objectFit: 'cover' }} />
-            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#B9CECB', marginTop: 12 }}>主关卡同一帧内同时出现夜窗蓝、雾白、薄荷青、木色、琥珀与紫晶；每种颜色只承担一个语义。</Text>
+            <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#B9CECB', marginTop: 12 }}>主关卡单帧画面中同时包含夜窗蓝、雾白、薄荷青、木色、琥珀与紫晶，每种颜色仅承担一个固定语义。</Text>
         </Box>
         <Box style={{ width: 622, height: 510 }}>
             <Box style={{ height: 54, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -42,7 +42,7 @@
                     <Box style={{ height: 52, background: '#8ED8D0' }} />
                     <Box style={{ padding: '8px 11px' }}>
                         <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 14, color: '#F7F2E7' }}>薄荷青</Text><Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#7FD2CA' }}>#8ED8D0</Text></Box>
-                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>设备外壳与可交互台面；友好、可接近。</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>设备外壳与可交互台面；传达亲和、可接近的交互属性。</Text>
                     </Box>
                 </Box>
                 <Box style={{ width: 199, height: 140, background: '#142A33' }}>
@@ -56,28 +56,28 @@
                     <Box style={{ height: 52, background: '#F2B95C' }} />
                     <Box style={{ padding: '8px 11px' }}>
                         <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 14, color: '#F7F2E7' }}>琥珀</Text><Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#7FD2CA' }}>#F2B95C</Text></Box>
-                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>工作灯、交互提示与低能量；只做事件高亮。</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>工作灯、交互提示与低能量状态；仅用于事件高亮。</Text>
                     </Box>
                 </Box>
                 <Box style={{ width: 199, height: 140, background: '#142A33' }}>
                     <Box style={{ height: 52, background: '#178C8C' }} />
                     <Box style={{ padding: '8px 11px' }}>
                         <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 14, color: '#F7F2E7' }}>深青</Text><Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#7FD2CA' }}>#178C8C</Text></Box>
-                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>踢脚线、结构阴影与品牌色；压住大色块。</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>踢脚线、结构阴影与品牌色；稳定画面暗部。</Text>
                     </Box>
                 </Box>
                 <Box style={{ width: 199, height: 140, background: '#142A33' }}>
                     <Box style={{ height: 52, background: '#E07A55' }} />
                     <Box style={{ padding: '8px 11px' }}>
                         <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 14, color: '#F7F2E7' }}>珊瑚橙</Text><Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#7FD2CA' }}>#E07A55</Text></Box>
-                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>螃蟹、受击与危险；只出现在敌人和警示上。</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>螃蟹、受击与危险状态；仅用于敌人与警示信息。</Text>
                     </Box>
                 </Box>
                 <Box style={{ width: 199, height: 140, background: '#142A33' }}>
                     <Box style={{ height: 52, background: '#8B7BF0' }} />
                     <Box style={{ padding: '8px 11px' }}>
                         <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 14, color: '#F7F2E7' }}>紫晶</Text><Text style={{ fontFamily: 'Arial', fontSize: 11, color: '#7FD2CA' }}>#8B7BF0</Text></Box>
-                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>晶体、插槽与唯一高价值目标；全场景限量。</Text>
+                        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.2, lineHeight: 1.55, color: '#AFC5C3', marginTop: 4 }}>晶体、插槽与唯一高价值目标；全场景限制使用。</Text>
                     </Box>
                 </Box>
             </Box>

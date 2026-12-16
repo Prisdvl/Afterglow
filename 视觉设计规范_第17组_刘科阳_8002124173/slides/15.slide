@@ -4,8 +4,8 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>PART 11 / FILE FORMAT SPECIFICATION</Text>
             <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>15 / 16</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 34, lineHeight: 1.25, marginTop: 7, color: '#14272F' }}>文件格式规范：每类资产怎么被程序找到与调用</Text>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.2, lineHeight: 1.45, marginTop: 3, color: '#4A5E63' }}>本作是 3D 第一人称最终成品：资产为 UE 5.7 .uasset / .umap，由 C++ 模块 Source/Afterglow 在 Shipping 包中加载；无 2D 图集。</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 34, lineHeight: 1.25, marginTop: 7, color: '#14272F' }}>文件格式规范：各类资产的路径、加载方式与调用规范</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.2, lineHeight: 1.45, marginTop: 3, color: '#4A5E63' }}>本作为 3D 第一人称最终成品：资产采用 UE 5.7 .uasset / .umap 格式，由 C++ 模块 Source/Afterglow 在 Shipping 包中加载；不使用 2D 图集。</Text>
     </Box>
     <Box style={{ height: 508, flexDirection: 'row', gap: 26 }}>
         <Box style={{ width: 570, height: 508 }}>
@@ -13,11 +13,11 @@
             <Box style={{ marginTop: 8, gap: 8 }}>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
-                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>静态网格（家具、道具、武器、月面）：「/Game/［素材包］/Meshes/*.uasset」，程序用 「LoadObject」 在会话初始化时读取；1 uu = 1 cm，按 「GetActorBounds」 缩放到设计尺寸；无骨骼动画、无 LOD 特例，材质与变换承担全部表现。</Text>
+                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>静态网格（家具、道具、武器、月面）：路径为「/Game/［素材包］/Meshes/*.uasset」，程序在会话初始化时通过「LoadObject」读取；1 uu = 1 cm，按「GetActorBounds」缩放至设计尺寸；不使用骨骼动画，无 LOD 特例，表现由材质与变换实现。</Text>
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
-                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>关卡：「.umap」，主关卡 「/Game/Maps/AfterglowNightWatchExterior.umap」 同时设为 EditorStartupMap 与 GameDefaultMap；程序按 「AfterglowActorMap.inl」 的 Label→对象名映射查找（WorkshopCamera、Mirror0…）；碰撞走 C++ 自定义 AABB，不依赖网格碰撞体。</Text>
+                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>关卡：格式为「.umap」，主关卡「/Game/Maps/AfterglowNightWatchExterior.umap」同时设为 EditorStartupMap 与 GameDefaultMap；程序依据「AfterglowActorMap.inl」中的 Label→对象名映射查找（WorkshopCamera、Mirror0 等）；碰撞采用 C++ 自定义 AABB，不依赖网格碰撞体。</Text>
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
@@ -25,11 +25,11 @@
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
-                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>颜色通道与贴图：BaseColor / Emissive 走 RGB（Linear 表达式）；颜色贴图 sRGB 开，法线与粗糙度贴图 sRGB 关；法线为切线空间 RGB、粗糙度为单通道；透明两处——素材包 Cosmic_Retro_Opacity 由 Alpha 通道控制玻璃罩，本组自制半透明玻璃改用 Fresnel 节点驱动 Opacity；贴图源为 2 的幂方形（1024/2048）。</Text>
+                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>颜色通道与贴图：BaseColor / Emissive 使用 RGB（Linear 表达式）；颜色贴图开启 sRGB，法线与粗糙度贴图关闭 sRGB；法线为切线空间 RGB，粗糙度为单通道；透明度分两类：素材包 Cosmic_Retro_Opacity 由 Alpha 通道控制玻璃罩，本组自制半透明玻璃由 Fresnel 节点驱动 Opacity；贴图源为 2 的幂方形（1024/2048）。</Text>
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
-                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>像素 / 尺寸基准：实机视口 1280×720、水平 FOV 91°、眼高 22 cm；纹理密度约 4–8 px/cm；UI 原型与概念图统一 1600×900；无 2D 精灵图，若未来加图标则用单独文件（单图一资产），不拼接图集。</Text>
+                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>像素 / 尺寸基准：实机视口 1280×720、水平 FOV 91°、眼高 22 cm；纹理密度约 4–8 px/cm；UI 原型与概念图统一 1600×900；无 2D 精灵图，如后续增加图标则采用单独文件（单图一资产），不拼接图集。</Text>
                 </Box>
             </Box>
         </Box>
@@ -54,7 +54,7 @@
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#8A5A2E' }}>·</Text>
-                    <Text style={{ width: 498, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>图像与脚本：实机截图 1280×720（封面另有 1920×1080）PNG，实景参考 JPEG，概念与 UI 原型 1600×900 PNG——只作文档素材、不进包；运行时逻辑在 C++「Source/Afterglow」，打包版不依赖编辑器 Python。</Text>
+                    <Text style={{ width: 498, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>图像与脚本：实机截图 1280×720（封面另有 1920×1080）PNG，实景参考 JPEG，概念与 UI 原型 1600×900 PNG，仅作文档素材，不随包分发；运行时逻辑位于 C++「Source/Afterglow」，打包版不依赖编辑器 Python。</Text>
                 </Box>
             </Box>
         </Box>

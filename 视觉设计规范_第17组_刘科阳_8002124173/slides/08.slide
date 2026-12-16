@@ -4,7 +4,7 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>PART 05 / COLOR IN CONTEXT</Text>
             <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>08</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12 }}>色彩分层：每件东西只抢属于它的注意力</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, letterSpacing: 0.5, marginTop: 12 }}>色彩分层：按功能分配视觉注意</Text>
     </Box>
     <Box style={{ height: 508, flexDirection: 'row', gap: 32 }}>
         <Box style={{ width: 520, height: 508 }}>
@@ -29,7 +29,7 @@
                     <Box style={{ width: 28, height: 28, background: '#8B7BF0' }} />
                 </Box>
                 <Box style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#456068' }}>环境 75%：冷底 + 雾白，退到后面</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#456068' }}>环境 75%：冷底与雾白，位于背景层</Text>
                     <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#8A5A2E' }}>交互 20%</Text>
                     <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 11.5, color: '#5A4CB8' }}>信号 5%</Text>
                 </Box>
@@ -37,15 +37,15 @@
             <Box style={{ marginTop: 16, gap: 12 }}>
                 <Box style={{ height: 100, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
                     <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 28, color: '#178C8C', width: 38 }}>01</Text>
-                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>底景：低饱和、无文字、无纯黑</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>夜窗蓝负责「外面」，雾白与薄荷青负责「里面」。环境永远比交互物暗或灰一档，不与光路抢亮度。</Text></Box>
+                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>底景：低饱和、无文字、无纯黑</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>夜窗蓝对应室外空间，雾白与薄荷青对应室内空间。环境明度与饱和度始终低于交互对象一级，且亮度不超过光路元素。</Text></Box>
                 </Box>
                 <Box style={{ height: 100, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
                     <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 28, color: '#178C8C', width: 38 }}>02</Text>
-                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>事件：暖色只给可交互与可读</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>木箱、工作灯、发射器与提示牌使用木色 / 琥珀；在冷色环境里，它们像被一束小灯照着，玩家会先看过去。</Text></Box>
+                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>事件层：暖色仅用于可交互对象与可读信息</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>木箱、工作灯、发射器与提示牌使用木色或琥珀色；在冷色环境中形成局部暖色高光，引导玩家优先注意。</Text></Box>
                 </Box>
                 <Box style={{ height: 100, background: '#FFFFFF', border: '1px solid #DED9CE', padding: '14px 18px', flexDirection: 'row', gap: 16 }}>
                     <Text style={{ fontFamily: 'Arial', fontWeight: 700, fontSize: 28, color: '#8B7BF0', width: 38 }}>03</Text>
-                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>信号：紫晶是目标，珊瑚橙是威胁</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>除晶体、插槽与接收器外，不添加紫色装饰；除螃蟹与受击外，不添加珊瑚橙。发光强度可以变化，色相不漂移。</Text></Box>
+                    <Box style={{ flex: 1 }}><Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 16 }}>信号层：紫色标识目标，珊瑚橙标识威胁</Text><Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 13, lineHeight: 1.65, color: '#40575E', marginTop: 4 }}>除晶体、插槽与接收器外不添加紫色装饰；除螃蟹与受击外不添加珊瑚橙。发光强度可变化，色相保持恒定。</Text></Box>
                 </Box>
             </Box>
             <Box style={{ marginTop: 14, height: 46, background: '#14272F', padding: '0 16px', flexDirection: 'row', alignItems: 'center', gap: 16 }}>

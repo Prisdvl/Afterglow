@@ -4,7 +4,7 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 14, letterSpacing: 3, color: '#178C8C' }}>PART 04 / PERSPECTIVE & CAMERA</Text>
             <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, color: '#607376' }}>06</Text>
         </Box>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, marginTop: 12 }}>透视视角：蹲到 22 厘米高的第一人称</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 40, lineHeight: 1.2, marginTop: 12 }}>透视视角：22 cm 眼高的第一人称投影</Text>
     </Box>
     <Box style={{ height: 512, flexDirection: 'row', gap: 34 }}>
         <Box style={{ width: 560, height: 512 }}>
@@ -15,19 +15,19 @@
             <Box style={{ marginTop: 12, gap: 14 }}>
                 <Box style={{ paddingLeft: 16, borderLeft: '3px solid #178C8C' }}>
                     <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, color: '#14272F' }}>选择：第一人称 + 22 cm 眼高 + 1 cm 近裁剪</Text>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, lineHeight: 1.72, color: '#40575E', marginTop: 5 }}>相机固定在机器人眼睛高度，只做水平转向与有限俯仰；不提供自由环绕、俯视或等轴测。玩家看到的每一帧，就是机器人在同一位置会看到的画面。</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, lineHeight: 1.72, color: '#40575E', marginTop: 5 }}>相机固定于机器人眼部高度，仅支持水平转向与有限俯仰，不提供自由环绕、俯视或等轴测视角。画面始终对应机器人在当前位置的实际视野。</Text>
                 </Box>
                 <Box style={{ paddingLeft: 16, borderLeft: '3px solid #F2B95C' }}>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, color: '#14272F' }}>对玩法的影响：家具就是地形</Text>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, lineHeight: 1.72, color: '#40575E', marginTop: 5 }}>桌沿、抽屉、机箱和货架横板都成为可落脚面；低眼高让「够不够得着」先于数值判断。91° 视野把镜面与接收器尽量留在同一屏，但边缘会拉伸，所以关键交互物不放在画面最外侧 12%。</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, color: '#14272F' }}>对玩法的影响：家具构成可行走地形</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, lineHeight: 1.72, color: '#40575E', marginTop: 5 }}>桌沿、抽屉、机箱和货架横板均成为可落脚面；较低的眼高使可达性判断先于数值判断。91° 视野尽量将镜面与接收器保留在同一画面内，但画面边缘存在拉伸，因此关键交互物不布置在最外侧 12% 区域。</Text>
                 </Box>
                 <Box style={{ paddingLeft: 16, borderLeft: '3px solid #8B7BF0' }}>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, color: '#14272F' }}>对美术的影响：所有比例为小个子重做</Text>
-                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, lineHeight: 1.72, color: '#40575E', marginTop: 5 }}>桌腿和椅脚按「建筑立柱」处理，轮廓要粗、底边要有可读的暗部；高处货架必须从地面仰视时也能认出层次。窗户与月亮做成大色块，避免细碎纹理在 91° 边缘糊成噪点。</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 17, color: '#14272F' }}>对美术的影响：所有比例按较小角色尺度重新设定</Text>
+                    <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 14, lineHeight: 1.72, color: '#40575E', marginTop: 5 }}>桌腿与椅脚按建筑立柱的体量处理，轮廓加粗并保留可辨识的底部暗面；高处货架在仰视时仍需保持层次清晰。窗户与月亮采用大色块处理，避免细碎纹理在 91° 视野边缘形成噪点。</Text>
                 </Box>
             </Box>
             <Box style={{ marginTop: 16, padding: '12px 16px', background: '#14272F' }}>
-                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.6, color: '#D3E1DD' }}><Text style={{ fontWeight: 700, color: '#F2B95C' }}>已否决：</Text>斜俯视原型看得清光路，却把房间压成棋盘；第三人称会让机器人挡住画面中心，也削弱仰视落差。</Text>
+                <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.8, lineHeight: 1.6, color: '#D3E1DD' }}><Text style={{ fontWeight: 700, color: '#F2B95C' }}>已否决方案：</Text>斜俯视原型虽便于观察完整光路，但会将房间平面化；第三人称视角会遮挡画面中心，并削弱仰视造成的尺度反差。</Text>
             </Box>
         </Box>
         <Box style={{ width: 560, height: 512, position: 'relative' }}>
