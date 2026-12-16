@@ -5,7 +5,7 @@
             <Text style={{ fontFamily: 'Arial', fontSize: 13, letterSpacing: 2.4, color: '#607376' }}>15 / 16</Text>
         </Box>
         <Text style={{ fontFamily: 'Microsoft YaHei', fontWeight: 700, fontSize: 34, lineHeight: 1.25, marginTop: 7, color: '#14272F' }}>文件格式规范：每类资产怎么被程序找到与调用</Text>
-        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.2, lineHeight: 1.45, marginTop: 3, color: '#4A5E63' }}>本作是 3D 第一人称原型：运行时资产均为 UE 5.7 的 .uasset / .umap，由 Content/Python 在编辑器中 load_asset 并驱动；无 2D 精灵图与图册。</Text>
+        <Text style={{ fontFamily: 'Microsoft YaHei', fontSize: 12.2, lineHeight: 1.45, marginTop: 3, color: '#4A5E63' }}>本作是 3D 第一人称最终成品：资产为 UE 5.7 .uasset / .umap，由 C++ 模块 Source/Afterglow 在 Shipping 包中加载；无 2D 图集。</Text>
     </Box>
     <Box style={{ height: 508, flexDirection: 'row', gap: 26 }}>
         <Box style={{ width: 570, height: 508 }}>
@@ -13,11 +13,11 @@
             <Box style={{ marginTop: 8, gap: 8 }}>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
-                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>静态网格（家具、道具、武器、月面）：「/Game/［素材包］/Meshes/*.uasset」，程序用 「load_asset()」 在关卡加载时读取；1 uu = 1 cm，按 「get_actor_bounds」 缩放到设计尺寸；无骨骼动画、无 LOD 特例，材质与变换承担全部表现。</Text>
+                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>静态网格（家具、道具、武器、月面）：「/Game/［素材包］/Meshes/*.uasset」，程序用 「LoadObject」 在会话初始化时读取；1 uu = 1 cm，按 「GetActorBounds」 缩放到设计尺寸；无骨骼动画、无 LOD 特例，材质与变换承担全部表现。</Text>
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
-                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>关卡：「.umap」，主关卡 「/Game/Maps/AfterglowNightWatchExterior.umap」 同时设为 EditorStartupMap 与 GameDefaultMap；程序按 Actor 的可读 「label」 查找（WorkshopCamera、Mirror0、LotteryCasing…）；碰撞走 Python 的自定义 AABB 集合，不依赖网格碰撞体。</Text>
+                    <Text style={{ width: 548, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>关卡：「.umap」，主关卡 「/Game/Maps/AfterglowNightWatchExterior.umap」 同时设为 EditorStartupMap 与 GameDefaultMap；程序按 「AfterglowActorMap.inl」 的 Label→对象名映射查找（WorkshopCamera、Mirror0…）；碰撞走 C++ 自定义 AABB，不依赖网格碰撞体。</Text>
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#178C8C' }}>·</Text>
@@ -54,7 +54,7 @@
                 </Box>
                 <Box style={{ flexDirection: 'row', gap: 7 }}>
                     <Text style={{ fontFamily: 'Arial', fontSize: 12, color: '#8A5A2E' }}>·</Text>
-                    <Text style={{ width: 498, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>图像与脚本：实机截图 1280×720（PPT 封面主图另有 1920×1080）PNG，实景与氛围参考 JPEG，概念与 UI 原型 1600×900 PNG——这些只作文档素材、不打进游戏包；逻辑全部在 「/Content/Python/*.py」，由 「init_unreal.py」 注册 tick 回调。</Text>
+                    <Text style={{ width: 498, fontFamily: 'Microsoft YaHei', fontSize: 10.9, lineHeight: 1.56, color: '#2C4045' }}>图像与脚本：实机截图 1280×720（封面另有 1920×1080）PNG，实景参考 JPEG，概念与 UI 原型 1600×900 PNG——只作文档素材、不进包；运行时逻辑在 C++「Source/Afterglow」，打包版不依赖编辑器 Python。</Text>
                 </Box>
             </Box>
         </Box>

@@ -71,7 +71,7 @@
 
 - `UE游戏/Afterglow/`：`Source/`（C++ 独立运行时模块与 `AfterglowActorMap.inl`）、`Config/`（工程与打包配置）、`Content/`（Maps、Materials、脚本 `Python/`、素材包）、`README.md`、`check_rules.py` 等；
 - `视觉设计规范_第17组_刘科阳_8002124173/`：最终 PPT、`slides/` 源文件、`assets/` 实机截图与参考素材；
-- `里程碑_2_第17组_刘科阳_8002124173.docx`：最终里程碑文档；`_work/build_milestone2_html.py` 为其生成脚本；
+- `里程碑_2_第17组_刘科阳_8002124173.docx`：最终里程碑文档；`_work/build_milestone2_final.py` 为 v1.0.0 实际交付版生成脚本（`_work/build_milestone2_html.py` 为早期计划版）；
 - `docs/`：本说明、发布说明与交付清单；根目录 `CHANGELOG.md`。
 
 不入库（由 `.gitignore` 排除，可由工程重建或体积过大）：

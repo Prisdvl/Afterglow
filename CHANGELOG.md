@@ -38,7 +38,7 @@
 - **玩法与运行时（彭超）**：第一人称 22 cm 眼高移动 / 跳跃与自定义 AABB 碰撞；M1911 与 Ray Gun 双武器弹道；四台电视分批放出蟹群、按波增加所需命中并清波回血；四面镜能量轨迹 4→3→2→4→3→2 光路结算、晶体每发首次 +2、接收器 ≥2 开门、维修走廊通关。
 - **场景与美术（彭真昕）**：`AfterglowNightWatchExterior` 主关卡；四窗墙与 `NightExteriorSky` 星空 / 月亮 / 行星 / 天线外景；`M_Workshop_*` 程序化 Noise 材质；半透明玻璃材质 `M_Workshop_lens_amber`、`M_Workshop_lens_mint`、`M_Workshop_mirror`、`M_Workshop_vial`（Translucent + Fresnel 驱动不透明度），用于发射器 / 接收器透镜、镜面与样本瓶；移除遮挡夜景的窗玻璃。
 - **交互与界面（刘昊阳）**：随机补给箱（首次 M1911/Ray Gun、第二次 Crystal、之后 Teddy/Crystal/M1911/Ray Gun 等概率）；`WBP_GPTMonologue` 独白字幕（7 条，4.5–5.5 s，0.32 s 淡出）；PIE 交互校验脚本。
-- **文档与验收（鲁瑜）**：`视觉设计规范_第17组_刘科阳_8002124173.pptx`（16 页，含透明透镜实机图与文件格式规范）；`里程碑_2_第17组_刘科阳_8002124173.docx`（三周冲刺 2026-12-11 至 2027-01-01、15 项交付物、90/80/60 分档验收、T1–T10 必测用例、R1–R9 风险、成员分工）；`validate_workshop.py` 120 项检查点。
+- **文档与验收（鲁瑜）**：`视觉设计规范_第17组_刘科阳_8002124173.pptx`（16 页，含透明透镜实机图与文件格式规范）；`里程碑_2_第17组_刘科阳_8002124173.docx`（12 页，按 v1.0.0 实际交付重写：单关完整版 + C++ 独立运行时、12 项交付物、未纳入范围如实列明、90/80/60 评分口径与 T1–T8 必测、R1–R9 风险、成员分工）；`validate_workshop.py` 120 项检查点。
 - **系统与发布（刘科阳）**：仓库初始化与分支规范；`Config/DefaultGame.ini` 项目信息与打包设置；Windows x64 Shipping 打包（`package_windows.bat`）；Inno Setup 安装程序与免安装 zip；发布页与 SHA-256 校验清单。
 
 ### 变更

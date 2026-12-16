@@ -14,6 +14,7 @@ __pycache__/
 # ---------- 文档工具与预览缓存（PPT 源文件已入库，_work 为生成/预览缓存） ----------
 _work/*
 !_work/build_milestone2_html.py
+!_work/build_milestone2_final.py
 /视觉设计规范_第17组_刘科阳_8002124173/_work/
 .cache/
 .slidep/
