@@ -2,6 +2,35 @@
 
 本项目遵循「里程碑」版本线；版本号 `v1.0.0` 对应里程碑 2 最终成品（截止 2027-01-01，冲刺自 2026-12-11 开始）。
 
+## [v1.0.0] — 2026-12-16 补丁：C++ 独立运行时（安装包独立可玩）
+
+### 新增
+
+- **C++ 玩法运行时（刘科阳）**：新增 UE C++ 模块 `Source/Afterglow`，把 `Content/Python` 的全部运行逻辑迁入引擎代码：
+  - `AfterglowCore`：光路 / 能量规则、91 个固定件碰撞体、角色运动（移动、跳跃、泵台弹射、土狼时间与跳跃缓冲）；
+  - `AfterglowNav`：蟹怪网格寻路、路线平滑与四台电视分批放怪 / 波次清空回血；
+  - `AfterglowParts`：M1911 与 Ray Gun 弹道、枪口特效与音效、血量 HUD、`WBP_GPTMonologue` 独白字幕、随机补给箱与奖品展示；
+  - `AfterglowWorkshop`：会话、输入、交互、镜面旋转、光束分段与能量仪表、HUD、开门通关，以及 `-AfterglowSelfTest` 内建 44 项自测；
+  - `Afterglow.cpp`：模块 ticker 在游戏世界就绪后创建 `AAfterglowWorkshop`；编辑器 PIE 仍保留 Python 校验链路，Shipping 包直接运行 C++ 运行时。
+- **Shipping 对象表**：`AfterglowActorMap.inl` 由编辑器场景导出生成（标签 → 对象名），解决 Shipping 剥离 Actor Label 后无法按标签查找对象的问题。
+- **打包资源清单**：`Config/DefaultGame.ini` 的 `DirectoriesToAlwaysCook` 纳入 `/Game/Materials`、`/Game/WorkshopAudio`、`/Game/UI`、`/Game/NW_MuzzleFX/Particle_FX`、`/Game/NW_MuzzleFX/Sound/Sfx`、`/Engine/EngineMaterials`，保证运行时动态加载的独白界面、材质与音效均打入 pak。
+- **发布产物重制**：安装程序 `Afterglow_Setup_v1.0.0.exe`（427.3 MB）、免安装 zip `Afterglow_Portable_v1.0.0.zip`（453.2 MB）、免安装目录约 612 MB、新 SHA-256 清单，以及更新后的交付说明与下载页。
+
+### 变更
+
+- `package_windows.bat` 改为 `-build` 编译 C++ 模块（移除 `-nocompile`），保留 `-nocompileeditor`。
+- 交付说明、下载页与发布说明移除「打包版不含玩法逻辑、需在 UE 编辑器 PIE 中游玩」的限制说明，改为独立版完整玩法说明与验证记录。
+
+### 验证
+
+- 安装后的 `Afterglow.exe -AfterglowSelfTest`：`AFTERGLOW_CPP_VALIDATED 44/44`。
+- 安装版实机启动渲染正常，HUD 显示「FIND THE MISSING CRYSTAL」、血量条与提示栏；静默安装 24 个文件 / 616.0 MB，静默卸载后目录清除。
+
+### 已知限制
+
+- 里程碑文档中的第 2 关「低温样本库」、第 3 关「主控信号塔」与 7 个 UMG 界面为冲刺期规划内容，当前工程实装为第 1 关「夜班实验室」（完整可通关）。
+- 外部玩家测试与 90 次连续发射回归为 2027-01-01 前验收项，本快照未执行。
+
 ## [v1.0.0] — 2026-12-15 里程碑 2 交付快照
 
 ### 新增
@@ -16,10 +45,5 @@
 
 - 里程碑文档的冲刺周期、检查点、熔断点、风险日期由 12/16–01/05 修正为 **2026-12-11 至 2027-01-01**（C1 12/17、C2 12/24、C3 12/29 冻结、C4 12/30 RC、12/31 缓冲、01-01 答辩交付），基本信息表增加「开始日期」。
 - 打包配置关闭 IoStore / Zen，规避中文路径在 Zen oplog 中的编码错误；限制着色器编译 workers 以避免 OOM。
-
-### 已知限制
-
-- 完整交互玩法由 `Content/Python` 的编辑器 Python 驱动（PIE）。独立打包版可正常启动并加载主关卡场景，但交互玩法需在 UE 编辑器中运行；独立可玩需将运行时迁移至 C++ 或蓝图。
-- 里程碑文档中的第 2、3 关（低温样本库、主控信号塔）与 7 个 UMG 界面为冲刺期规划内容，当前工程实装为第 1 关「夜班实验室」。
 
 [v1.0.0]: https://example.invalid/afterglow/releases/tag/v1.0.0
