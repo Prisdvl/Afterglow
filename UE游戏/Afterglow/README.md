@@ -25,7 +25,8 @@
 | 当前阶段提示、重玩 | H、R |
 | 停止编辑器试玩 | Esc |
 
-当前为 UE 编辑器内运行的 PIE 原型，依赖编辑器 Python。地图和素材已保存为 UE 资产。独立运行和打包需要把试玩逻辑迁移到蓝图或 C++。关卡标识与 HUD 现用英文。
+- **UE 编辑器 PIE**：玩法由 `Content/Python` 驱动（`init_unreal.py` 注册 Slate tick），用于布置与 `validate_workshop.py` 校验；启动参数加 `-AfterglowCpp` 可在编辑器内改用 C++ 运行时对照。
+- **Windows 独立版**：`Source/Afterglow` C++ 模块实现了同一套完整玩法（`AfterglowCore` 光路与运动、`AfterglowNav` 蟹怪寻路与波次、`AfterglowParts` 战斗 / HUD / 独白 / 补给箱 / 弹道、`AfterglowWorkshop` 会话与交互），打包后的 `Afterglow.exe` 无需编辑器或 Python 即可独立游玩。关卡标识与 HUD 现用英文。
 
 ## 第一关设计 · 夜班
 
@@ -91,7 +92,9 @@
 
 ## 打包与发布（里程碑 2）
 
-- **一键打包：** 双击 `package_windows.bat`（或手动调用 `RunUAT.bat BuildCookRun`），输出到 `..\..\AfterglowBuild\Windows`。本机已实测 Shipping 打包成功（`BUILD SUCCESSFUL`）：`Afterglow.exe` 为引导程序，内容位于 `Afterglow/Content/Paks/Afterglow-Windows.pak`（约 354 MB，整包约 570 MB）。
+- **一键打包：** 双击 `package_windows.bat`（或手动调用 `RunUAT.bat BuildCookRun`），输出到 `..\..\AfterglowBuild\Windows`。本机已实测 Shipping 打包与 C++ 模块编译链接成功：`Afterglow.exe` 为引导程序，内容位于 `Afterglow/Content/Paks/Afterglow-Windows.pak`（约 396 MB，整包约 612 MB）。
 - **打包配置：** `Config/DefaultGame.ini` 中关闭 IoStore / Zen（`bUseIoStore=False`、`bUseZenStore=False`），规避中文工程路径在 Zen oplog 中的编码问题；`Config/DefaultEngine.ini` 的 `[DevOptions.Shaders]` 限制了着色器编译进程数与内存，避免 16 GB 机器上 ShaderCompileWorker 内存不足。
 - **安装程序与免安装包：** `交付/Afterglow_Setup_v1.0.0.exe`（Inno Setup，按当前用户目录安装，创建桌面 / 开始菜单快捷方式与卸载项）与 `交付/Afterglow_Portable_v1.0.0.zip`。
-- **已知限制：** 当前玩法逻辑由 `Content/Python` 的编辑器 Python 驱动（`init_unreal.py` 注册 Slate tick）。打包版不含编辑器 Python 模块：可启动并加载 `AfterglowNightWatchExterior` 场景，但完整的交互玩法需在 UE 编辑器中「播放 → 选中视口」运行；要得到独立可玩版本，需把 `Content/Python` 的运行逻辑迁移到 C++ 或蓝图。
+- **独立运行时（C++）：** `Source/Afterglow/Public|Private` 包含 `AfterglowCore`（`AfterglowRules` 光路 / 固定件 / 运动）、`AfterglowNav`（蟹怪网格寻路与波次）、`AfterglowParts`（双武器反馈与弹道、血量 HUD、`WBP_GPTMonologue` 独白、补给箱）、`AfterglowWorkshop`（会话、输入、交互、HUD、通关与 44 项内建自测）以及模块启动代码 `Afterglow.cpp`。Shipping 会剥离 Actor Label，运行时的标签查找由 `Private/AfterglowActorMap.inl`（由编辑器场景导出生成）完成；`Config/DefaultGame.ini` 的 `DirectoriesToAlwaysCook` 保证运行时动态加载的材质、音频、UMG 与尼亚加拉特效被打入 pak。
+- **独立版自测：** 安装或解压后运行 `Afterglow.exe -AfterglowSelfTest -windowed -ResX=960 -ResY=540`，结果写入 `%LOCALAPPDATA%\Afterglow\Saved\AfterglowCppSelfTest.txt`（首行 `AFTERGLOW_CPP_VALIDATED 44/44`）。
+- **工程维护文件：** [Afterglow.uproject](Afterglow.uproject) 已注册 `Afterglow` 运行时模块与 Python 编辑器插件；`Source/Afterglow/Afterglow.Build.cs` 依赖 Core、CoreUObject、Engine、InputCore、ApplicationCore、Slate、SlateCore、UMG、Niagara。
