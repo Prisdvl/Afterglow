@@ -8,7 +8,7 @@ set "OUT=%~dp0..\..\AfterglowBuild"
 if not exist "%OUT%" mkdir "%OUT%"
 call "%UE_ROOT%\Engine\Build\BatchFiles\RunUAT.bat" BuildCookRun ^
   -project="%PROJ%" -noP4 -platform=Win64 -clientconfig=Shipping ^
-  -cook -stage -pak -archive -archivedirectory="%OUT%" ^
-  -map=AfterglowNightWatchExterior -utf8output -nocompileeditor -unattended -nocompile -nodebuginfo
+  -build -cook -stage -pak -archive -archivedirectory="%OUT%" ^
+  -map=AfterglowNightWatchExterior -utf8output -nocompileeditor -unattended -nodebuginfo
 if errorlevel 1 exit /b 1
 echo Packaged to %OUT%\Windows

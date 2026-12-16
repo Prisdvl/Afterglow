@@ -6,7 +6,7 @@
 
 | 成员 | 学号 | 角色 | 分支 | 负责范围 |
 | --- | --- | --- | --- | --- |
-| 刘科阳 | 8002124173 | 负责人 / 系统与发布 | `main`、`feature/release-v1.0` | 工程配置、光路规则、合成音频、打包与发布、合并与打标签 |
+| 刘科阳 | 8002124173 | 负责人 / 系统与发布 | `main`、`feature/release-v1.0`、`feature/cpp-runtime` | 工程配置、光路规则、合成音频、C++ 独立运行时、打包与发布、合并与打标签 |
 | 彭超 | 8002124177 | 玩法程序 | `feature/combat-waves` | 第一人称运行时、自定义碰撞、双武器弹道、电视蟹潮 |
 | 彭真昕 | （组员） | 关卡与美术 | `feature/scene-art` | 月下实验室关卡、四窗夜景、程序化材质与透明镜片、陈设 |
 | 刘昊阳 | （组员） | 交互与 UI | `feature/ui-interaction` | 随机补给箱、独白字幕 UMG、交互校验 |
@@ -15,6 +15,10 @@
 分支拓扑（`git log --graph --oneline --all`）：
 
 ```text
+*   merge: 合入 feature/cpp-runtime（刘科阳：C++ 独立运行时与独立可玩安装包）
+|\
+| * feat(runtime): C++ 玩法运行时、独立版打包与 44 项内建自测
+|/
 *   merge: 合入 feature/qa-docs（鲁瑜）
 |\
 | * docs(qa): 视觉设计规范 16 页 PPT、里程碑 2 文档与 120 项关卡校验
@@ -59,13 +63,13 @@
 
 | 标签 | 内容 | 对应里程碑 |
 | --- | --- | --- |
-| `v1.0.0` | 最终成品：三关规划 + 第一关完整实机、透明镜片、16 页视觉规范、里程碑 2 文档、打包与安装交付 | 里程碑 2（2027-01-01 截止） |
+| `v1.0.0` | 最终成品：第 1 关「夜班实验室」完整可通关（C++ 独立运行时，安装包独立可玩）、透明镜片、16 页视觉规范、里程碑 2 文档、打包与安装交付；第 2、3 关与 7 个 UMG 界面为冲刺期规划 | 里程碑 2（2027-01-01 截止） |
 
 ## 5. 仓库内容与忽略策略
 
 入库内容：
 
-- `UE游戏/Afterglow/`：`Config/`（工程与打包配置）、`Content/`（Maps、Materials、脚本 `Python/`、素材包）、`README.md`、`check_rules.py` 等；
+- `UE游戏/Afterglow/`：`Source/`（C++ 独立运行时模块与 `AfterglowActorMap.inl`）、`Config/`（工程与打包配置）、`Content/`（Maps、Materials、脚本 `Python/`、素材包）、`README.md`、`check_rules.py` 等；
 - `视觉设计规范_第17组_刘科阳_8002124173/`：最终 PPT、`slides/` 源文件、`assets/` 实机截图与参考素材；
 - `里程碑_2_第17组_刘科阳_8002124173.docx`：最终里程碑文档；`_work/build_milestone2_html.py` 为其生成脚本；
 - `docs/`：本说明、发布说明与交付清单；根目录 `CHANGELOG.md`。
