@@ -60,7 +60,6 @@ namespace Afterglow
     class FMonologue
     {
     public:
-        static TUniquePtr<FMonologue> Create(AAfterglowWorkshop* Host, APlayerController* PC);
         void Reset();
         void Enqueue(const FString& Beat);
         void Conclude(const FString& Beat = TEXT("exit"));
@@ -76,8 +75,7 @@ namespace Afterglow
         TMap<FString, double> OverrideDurations;
         double Time = .65;
         bool bVisible = false;
-        UUserWidget* Widget = nullptr;
-        UTextBlock* Text = nullptr;
+        FString CurrentLine;
     };
 
     // ---------------------------------------------------------------- workshop_random_box.py
@@ -93,7 +91,7 @@ namespace Afterglow
         FString Collect();
         void Equip(const FString& InReward);
         void DrawHeld(double dt, const FVector& Eye, const FVector& Forward, const FVector& Up, double Yaw, double Pitch,
-                      bool bMoving, double Kick);
+                      bool bMoving, double Kick, double ReloadPose);
         void Update(double dt);
         bool IsHeld(const FString& Name) const { return Held.Contains(Name); }
 

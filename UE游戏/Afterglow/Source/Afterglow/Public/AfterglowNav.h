@@ -90,6 +90,7 @@ namespace Afterglow
         AActor* Actor = nullptr;
         double Front = 0., Side = 0., Height = 0.;
         int32 LegIndex = -1;
+        FVector MeshScale = FVector::OneVector;
     };
 
     class FCrab
@@ -101,7 +102,7 @@ namespace Afterglow
         void Pose(bool bMoving = false, double Pitch = 0.);
         void Defeat(FNavigation& Nav);
         void FinishAnimation(double dt);
-        FVector HitCenter() const { return FVector(Position.X, Position.Y, Position.Z + 7.); }
+        FVector HitCenter() const { return Position + FVector(0., 0., 7. * Size); }
         bool RayDistance(const FVector& Origin, const FVector& Direction, double Reach, double& OutDistance) const;
         bool Sidestep(double dt, const FVector& Goal, FNavigation& Nav, const TArray<FVector>& Peers);
         bool Update(double dt, const FVector& Player, const TArray<FSeg>& InSolids, FNavigation& Nav, bool bCanAttack,
@@ -110,6 +111,7 @@ namespace Afterglow
         int32 Index = 0;
         ECrabState State = ECrabState::Hidden;
         int32 Hp = 0;
+        double Size = 1.;
         FVector Origin = FVector::ZeroVector;
         FVector Landing = FVector::ZeroVector;
         FVector Position = FVector::ZeroVector;
@@ -137,6 +139,9 @@ namespace Afterglow
 
         void Reset();
         void Queue() { ++Queued; }
+        void StartBoss(const FVector& Position);
+        bool bBossFight = false;
+        bool IsBossShielded() const;
         bool Step(double dt, const FVector& Player, const TArray<FSeg>& InSolids, bool bCanAttack, bool& bOutCleared);
         void FinishAnimations(double dt);
         int32 FindFirstHit(const FVector& Origin, const FVector& Direction, double& Reach) const;

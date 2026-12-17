@@ -22,8 +22,6 @@ namespace Afterglow
 {
     namespace
     {
-        const TCHAR* const WIDGET_CLASS_PATH = TEXT("/Game/UI/WBP_GPTMonologue.WBP_GPTMonologue_C");
-
         struct FLineDef { const TCHAR* Beat; const TCHAR* Text; double Duration; };
         const FLineDef StoryLines[] = {
             { TEXT("wake"), TEXT("主人的实验室。我应该是这里最后一个“人”了。"), 5.5 },
@@ -217,41 +215,11 @@ namespace Afterglow
     }
 
     // ================================================================== FMonologue
-    TUniquePtr<FMonologue> FMonologue::Create(AAfterglowWorkshop* Host, APlayerController* PC)
-    {
-        if (!Host || !PC) { return nullptr; }
-        UClass* WidgetClass = LoadClass<UUserWidget>(nullptr, WIDGET_CLASS_PATH);
-        if (!WidgetClass)
-        {
-            UE_LOG(LogTemp, Warning, TEXT("Afterglow: monologue widget class missing"));
-            return nullptr;
-        }
-        UUserWidget* Widget = CreateWidget<UUserWidget>(PC, WidgetClass);
-        if (!Widget)
-        {
-            UE_LOG(LogTemp, Warning, TEXT("Afterglow: monologue widget could not be created"));
-            return nullptr;
-        }
-        UTextBlock* Text = Cast<UTextBlock>(Widget->GetWidgetFromName(FName(TEXT("MonologueText"))));
-        if (!Text)
-        {
-            UE_LOG(LogTemp, Warning, TEXT("Afterglow: monologue text block missing"));
-            return nullptr;
-        }
-        Widget->AddToViewport(20);
-        TUniquePtr<FMonologue> Result = MakeUnique<FMonologue>();
-        Result->Widget = Widget;
-        Result->Text = Text;
-        Host->SetStoryWidget(Widget);
-        Result->Reset();
-        return Result;
-    }
-
     void FMonologue::Reset()
     {
         Pending.Reset();
         Seen.Reset();
-        if (Widget) { Widget->SetVisibility(ESlateVisibility::Collapsed); }
+        CurrentLine.Reset();
         Time = .65;
         bVisible = false;
         Enqueue(TEXT("wake"));
@@ -285,7 +253,7 @@ namespace Afterglow
         if (Time > 0.) { return; }
         if (bVisible)
         {
-            if (Widget) { Widget->SetVisibility(ESlateVisibility::Collapsed); }
+            CurrentLine.Reset();
             bVisible = false;
             Time = .32;
         }
@@ -299,9 +267,7 @@ namespace Afterglow
             {
                 const double* CustomDuration = OverrideDurations.Find(Beat);
                 Time = CustomDuration ? *CustomDuration : (Line ? Line->Duration : 5.);
-                const FString LineText = Override ? *Override : FString(Line->Text);
-                if (Text) { Text->SetText(FText::FromString(LineText)); }
-                if (Widget) { Widget->SetVisibility(ESlateVisibility::HitTestInvisible); }
+                CurrentLine = Override ? *Override : FString(Line->Text);
                 bVisible = true;
             }
         }
@@ -483,7 +449,7 @@ namespace Afterglow
     }
 
     void FLottery::DrawHeld(double dt, const FVector& Eye, const FVector& Forward, const FVector& Up, double Yaw, double Pitch,
-                            bool bMoving, double Kick)
+                            bool bMoving, double Kick, double ReloadPose)
     {
         if (Equipped.IsEmpty()) { return; }
         EquipElapsed += dt;
@@ -496,11 +462,11 @@ namespace Afterglow
         if (!Actor) { return; }
         const double* HeldYaw = HeldYaws.Find(Equipped);
         const double YawOffset = (HeldYaw ? *HeldYaw : 0.) - 8.;
-        const FRotator KickRotation(10. * Kick - 18. * Lowered, 0., 0.);
+        const FRotator KickRotation(10. * Kick - 18. * Lowered - 34. * ReloadPose, 8. * ReloadPose, 32. * ReloadPose);
         const FRotator Local = UKismetMathLibrary::ComposeRotators(FRotator(0., YawOffset, -7.), KickRotation);
         Actor->SetActorRotation(UKismetMathLibrary::ComposeRotators(Local, FRotator(Pitch, Yaw, 0.)), ETeleportType::None);
         const FVector Center = Eye + Forward * (14. - 2.1 * Kick) + Right * (7.1 + Sway)
-            - Up * (5.4 + 10. * Lowered - Sway - .55 * Kick);
+            - Up * (5.4 + 10. * Lowered + 8. * ReloadPose - Sway - .55 * Kick);
         CenterActor(Actor, Center);
         Actor->SetActorHiddenInGame(false);
     }

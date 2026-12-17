@@ -418,6 +418,7 @@ namespace Afterglow
             FCrabPart Part;
             Part.Name = Def.Name;
             Part.Actor = Host ? Host->GetActorByLabel(Prefix + Def.Name) : nullptr;
+            if (Part.Actor) { Part.MeshScale = Part.Actor->GetActorScale3D(); }
             Part.Front = Def.Front;
             Part.Side = Def.Side;
             Part.Height = Def.Height;
@@ -430,9 +431,14 @@ namespace Afterglow
     void FCrab::Hide()
     {
         State = ECrabState::Hidden;
+        Size = 1.;
         for (FCrabPart& Part : Parts)
         {
-            if (Part.Actor) { Part.Actor->SetActorHiddenInGame(true); }
+            if (Part.Actor)
+            {
+                Part.Actor->SetActorScale3D(Part.MeshScale);
+                Part.Actor->SetActorHiddenInGame(true);
+            }
         }
     }
 
@@ -484,7 +490,7 @@ namespace Afterglow
             const double NewFront = Front * PC - Offset * PS;
             const double NewHeight = 7. + Front * PS + Offset * PC;
             Part.Actor->SetActorLocation(
-                FVector(x + NewFront * Cosine - Side * Sine, y + NewFront * Sine + Side * Cosine, z + NewHeight),
+                FVector(x + Size * (NewFront * Cosine - Side * Sine), y + Size * (NewFront * Sine + Side * Cosine), z + Size * NewHeight),
                 false, nullptr, ETeleportType::None);
             Part.Actor->SetActorRotation(Rotation, ETeleportType::None);
         }
@@ -526,7 +532,7 @@ namespace Afterglow
         if (State != ECrabState::Launch && State != ECrabState::Active) { return false; }
         const FVector Delta = HitCenter() - InOrigin;
         const double Along = FVector::DotProduct(Delta, Direction);
-        const double Margin = 11. * 11. - FVector::DotProduct(Delta, Delta);
+        const double Margin = FMath::Square(11. * Size) - FVector::DotProduct(Delta, Delta);
         if (Margin >= 0.)
         {
             OutDistance = 0.;
@@ -720,6 +726,7 @@ namespace Afterglow
 
     void FCrabWaves::Reset()
     {
+        bBossFight = false;
         Wave = 0;
         Queued = 0;
         Emitted = 0;
@@ -731,6 +738,25 @@ namespace Afterglow
         Geometry.Reset();
         Nav.Reset();
         for (FCrab& Crab : Crabs) { Crab.Hide(); }
+    }
+
+    void FCrabWaves::StartBoss(const FVector& Position)
+    {
+        Reset();
+        bBossFight = true;
+        FCrab& Boss = Crabs[0];
+        Boss.Size = 2.6;
+        Boss.Launch(Position, Position, 18);
+        Boss.State = ECrabState::Active;
+        for (FCrabPart& Part : Boss.Parts)
+        {
+            if (Part.Actor) { Part.Actor->SetActorScale3D(Part.MeshScale * Boss.Size); }
+        }
+    }
+
+    bool FCrabWaves::IsBossShielded() const
+    {
+        return bBossFight && Crabs[0].Hp > 0 && FMath::Fmod(NextPulse, 5.) < 2.;
     }
 
     void FCrabWaves::Occupied(int32 SelfIndex, TArray<FVector>& OutBodies, TArray<FVector>& OutOccupied) const
@@ -815,6 +841,7 @@ namespace Afterglow
     {
         if (!Crabs.IsValidIndex(CrabIndex)) { return; }
         FCrab& Crab = Crabs[CrabIndex];
+        if (Crab.Hp <= 0 || (CrabIndex == 0 && IsBossShielded())) { return; }
         Crab.Hp -= 1;
         if (Crab.Hp == 0 && Nav.IsValid())
         {
@@ -849,6 +876,22 @@ namespace Afterglow
     bool FCrabWaves::Step(double dt, const FVector& Player, const TArray<FSeg>& InSolids, bool bCanAttack, bool& bOutCleared)
     {
         bOutCleared = false;
+        if (bBossFight)
+        {
+            FCrab& Boss = Crabs[0];
+            if (!Nav)
+            {
+                Nav = MakeUnique<FNavigation>(InSolids, bPump, PumpCenter, PumpLanding);
+            }
+            NextPulse += dt;
+            if (Boss.Hp <= 0)
+            {
+                FinishAnimations(dt);
+                return false;
+            }
+            const TArray<FVector> NoPeers;
+            return Boss.Update(dt, Player, InSolids, *Nav, bCanAttack, NoPeers, NoPeers);
+        }
         if (!bSpawning)
         {
             bool bAnyBusy = false;

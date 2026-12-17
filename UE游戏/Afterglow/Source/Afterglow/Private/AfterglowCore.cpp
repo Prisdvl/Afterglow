@@ -100,7 +100,7 @@ namespace Afterglow
     }
 
     bool FMotion::Step(double dt, double Forward, double Strafe, double Yaw, bool bJump, const TArray<FSeg>& Solids,
-                       const TPair<FVector, FVector>* Pump, bool& bOutLaunched)
+                       const TPair<FVector, FVector>* Pump, bool& bOutLaunched, double SpeedScale)
     {
         if (bPumpFlight)
         {
@@ -137,8 +137,8 @@ namespace Afterglow
 
         const double Length = FMath::Max(1., FMath::Sqrt(Forward * Forward + Strafe * Strafe));
         const double Angle = FMath::DegreesToRadians(Yaw);
-        const double dx = (FMath::Cos(Angle) * Forward - FMath::Sin(Angle) * Strafe) * SPEED * dt / Length;
-        const double dy = (FMath::Sin(Angle) * Forward + FMath::Cos(Angle) * Strafe) * SPEED * dt / Length;
+        const double dx = (FMath::Cos(Angle) * Forward - FMath::Sin(Angle) * Strafe) * SPEED * SpeedScale * dt / Length;
+        const double dy = (FMath::Sin(Angle) * Forward + FMath::Cos(Angle) * Strafe) * SPEED * SpeedScale * dt / Length;
 
         auto Clear = [&](double px, double py)
         {

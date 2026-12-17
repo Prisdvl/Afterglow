@@ -25,9 +25,13 @@ namespace Afterglow
             C.StartYaw = START_YAW;
             C.StartPitch = START_PITCH;
             C.Hints = {
-                TEXT("Follow the amber cases up to the bench, then climb to SAMPLES."),
-                TEXT("Carry the sample to the violet socket on the bench."),
-                TEXT("Let the beam bounce twice before crossing the crystal.") };
+                TEXT("沿着琥珀色箱子爬上工作台，前往样本区。"),
+                TEXT("把晶体带到工作台上的紫色插槽。"),
+                TEXT("让光束反射两次，再经过晶体。") };
+            C.StoryOverrides = {
+                { TEXT("wake"), TEXT("值班记录停在凌晨零点。空间站失联了，实验室的备用电源把我唤醒。\n我的任务只有一条：把最后一束光送回主控塔。发出任务的人，没有留下名字。"), 9.0 },
+                { TEXT("exit"), TEXT("维修走廊重新亮起。门后还有一间实验室。"), 3.0 }
+            };
             C.RankS = 150.;
             C.RankA = 260.;
             return C;
@@ -45,7 +49,7 @@ namespace Afterglow
             C.Source = SOURCE;
             C.Mirrors = { FVector2D(-450., -400.), FVector2D(-450., 0.), FVector2D(0., 0.), FVector2D(0., 400.) };
             C.Initial = { 1, 0, 0, 0 };
-            C.Sockets = { FVector2D(0., 300.) };
+            C.Sockets = { FVector2D(0., 245.) };
             C.CrystalPickups = { PICKUP };
             C.Receivers = { FVector2D(-450., 400.), FVector2D(150., 400.) };
             C.Spawn = SPAWN;
@@ -53,9 +57,9 @@ namespace Afterglow
             C.StartPitch = START_PITCH;
             C.WaveHpBonus = 0;
             C.Hints = {
-                TEXT("One crystal, two receivers. Both need at least two energy."),
-                TEXT("The crystal sits on the north climb. Install it in the violet socket."),
-                TEXT("The top mirror chooses the west receiver or the east receiver. Power both.") };
+                TEXT("从冰蓝色台阶登上工作台，沿左侧仪器跳到北侧样本箱。"),
+                TEXT("前往北侧取得晶体，将它装入紫色插槽。"),
+                TEXT("旋转顶部镜面，先后点亮左右两座接收器。") };
             C.StoryOverrides = {
                 { TEXT("wake"), TEXT("低温样本库。雾气在玻璃上结霜，备用能源已经回到光路里。"), 5.5 },
                 { TEXT("box"), TEXT("补给箱的灯又亮了。这一次，它似乎知道我需要什么。"), 5. },
@@ -79,28 +83,29 @@ namespace Afterglow
             C.HudTitle = TEXT("LAB 03");
             C.Source = SOURCE;
             C.Mirrors = {
-                FVector2D(0., -400.), FVector2D(0., -280.), FVector2D(-150., 140.),
-                FVector2D(-450., -400.), FVector2D(-450., -280.), FVector2D(0., 400.) };
+                FVector2D(0., -400.), FVector2D(0., -135.), FVector2D(-150., 140.),
+                FVector2D(-450., -400.), FVector2D(-450., -135.), FVector2D(0., 400.) };
             C.Initial = { 0, 1, 0, 0, 0, 0 };
-            C.Sockets = { FVector2D(0., 300.), FVector2D(0., -300.) };
-            C.CrystalPickups = { PICKUP, FVector(-112., -99., 76.) };
-            C.Receivers = { FVector2D(300., 400.), FVector2D(300., -400.) };
+            C.Sockets = { FVector2D(0., 245.), FVector2D(0., -260.) };
+            C.CrystalPickups = { PICKUP, FVector(-39., -23., 105.) };
+            C.Receivers = { FVector2D(300., 400.), FVector2D(460., -400.) };
             C.Spawn = SPAWN;
             C.StartYaw = START_YAW;
             C.StartPitch = START_PITCH;
             C.WaveHpBonus = 1;
             C.bFinalLevel = true;
             C.Hints = {
-                TEXT("Two crystals wait: one in the supply box, one on the tall case beside the bench."),
-                TEXT("Six mirrors, but only three carry each route. One path climbs north, the other descends south."),
-                TEXT("A crystal powers only once per shot. Light the north receiver, then reroute the south.") };
+                TEXT("两颗晶体分别位于北侧样本箱和工作台前侧的发光底座上。"),
+                TEXT("两颗晶体都能装入任意空槽。先把手里的晶体装好。"),
+                TEXT("每颗晶体在同一条光路中只充能一次，先点亮北侧，再调整至南侧。") };
             C.StoryOverrides = {
                 { TEXT("wake"), TEXT("主控信号塔。所有的灯都熄灭以后，这里还留着最后一段备用频率。"), 5.5 },
                 { TEXT("box"), TEXT("补给箱再次打开。噪点从电视里溢出来，那些螃蟹不想让我完成最后的光路。"), 5.5 },
                 { TEXT("crystal"), TEXT("两颗 115 号样本。一颗来自箱中，一颗沉睡在台面。它们合在一起，足够穿过整座塔。"), 5.5 },
                 { TEXT("socket"), TEXT("插槽接住了晶体。光只能记住一条路，而下一条路，还在我手里。"), 4.8 },
                 { TEXT("exit"), TEXT("两座接收器都亮起来了。主控塔的门后，是最后的选择。"), 5.2 },
-                { TEXT("ending"), TEXT("门开了。主控塔的余晖沿着电缆流向远方。作为最后一个维修机器人，我走进了光里——把黑夜还给人类。"), 8.0 } };
+                { TEXT("reflection"), TEXT("我一直在找那个发出任务的人。镜子终于亮了。我看见自己胸口的六道环纹，与那封指令的签章一模一样。"), 7.0 },
+                { TEXT("ending"), TEXT("原来那是我留给自己的最后一条指令。现在，维修机器人把光送回了主控塔，也把自己的名字留在了值班记录里。"), 8.0 } };
             C.ExitBeat = TEXT("ending");
             C.RankS = 240.;
             C.RankA = 420.;

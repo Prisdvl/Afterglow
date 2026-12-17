@@ -2,6 +2,8 @@
 #include "AfterglowMenu.h"
 #include "AfterglowLevels.h"
 #include "Brushes/SlateColorBrush.h"
+#include "Brushes/SlateDynamicImageBrush.h"
+#include "Widgets/Images/SImage.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Fonts/SlateFontInfo.h"
@@ -125,16 +127,16 @@ namespace
 
             if (Model.Type == EAfterglowMenuType::Main)
             {
-                AddRow(Column, MakeText(TEXT("余晖"), 68.f, Gold, ETextJustify::Center), 0.f, -4.f);
+                AddRow(Column, MakeText(TEXT("余光计划"), 68.f, Gold, ETextJustify::Center), 0.f, -4.f);
                 AddRow(Column, MakeText(TEXT("A F T E R G L O W"), 16.f, Teal, ETextJustify::Center), 0.f, 6.f);
-                AddRow(Column, MakeText(TEXT("夜班工坊  /  低温样本库  /  主控信号塔"), 17.f, Dim, ETextJustify::Center), 0.f, 20.f);
+                AddRow(Column, MakeText(TEXT("空间站失联。实验室里，最后一台维修机器人醒了。"), 17.f, Pale, ETextJustify::Center), 0.f, 20.f);
 
                 AddRow(Column, MakeButton(TEXT("开始游戏"), [Acts]() { if (Acts.StartLevel) { Acts.StartLevel(1); } },
                     true, true, ButtonWidth, 58.f), 0.f, 9.f);
                 AddRow(Column, MakeButton(TEXT("继续游戏"), [Acts]() { if (Acts.Continue) { Acts.Continue(); } },
                     Model.bHasProgress, false, ButtonWidth, 58.f), 0.f, 16.f);
 
-                AddRow(Column, MakeText(TEXT("关 卡 选 择"), 15.f, Dim, ETextJustify::Center), 0.f, 6.f);
+                AddRow(Column, MakeText(TEXT("选择已解锁的区域"), 15.f, Dim, ETextJustify::Center), 0.f, 6.f);
                 for (int32 Level = 1; Level <= Model.NumLevels; ++Level)
                 {
                     const FLevelConfig& Config = GetLevel(Level);
@@ -165,7 +167,7 @@ namespace
 
                 AddRow(Column, MakeButton(TEXT("退出游戏"), [Acts]() { if (Acts.Quit) { Acts.Quit(); } },
                     true, false, ButtonWidth, 52.f), 14.f, 4.f);
-                AddRow(Column, MakeText(TEXT("鼠标点击选择  ·  Esc 暂停  ·  R 重来本关"), 14.f, Dim, ETextJustify::Center), 10.f, 0.f);
+                AddRow(Column, MakeText(TEXT("鼠标点击选择  ·  Esc 暂停  ·  R 换弹"), 14.f, Dim, ETextJustify::Center), 10.f, 0.f);
             }
             else if (Model.Type == EAfterglowMenuType::Pause)
             {
@@ -217,7 +219,7 @@ namespace
             else
             {
                 const FLevelConfig& Config = GetLevel(Model.Level);
-                AddRow(Column, MakeText(Config.bFinalLevel ? TEXT("终 章 完 成") : TEXT("关 卡 完 成"), 46.f, Gold, ETextJustify::Center), 0.f, 2.f);
+                AddRow(Column, MakeText(Config.bFinalLevel ? TEXT("终 章 完 成") : TEXT("通 往 下 一 站"), 46.f, Gold, ETextJustify::Center), 0.f, 2.f);
                 AddRow(Column, MakeText(FString::Printf(TEXT("%s  /  %s"), *Config.HudTitle, *Config.Name), 18.f, Teal, ETextJustify::Center), 0.f, 12.f);
 
                 AddRow(Column, MakeText(Model.Rank.IsEmpty() ? TEXT("-") : Model.Rank, 86.f, Gold, ETextJustify::Center), 0.f, 0.f);
@@ -243,6 +245,12 @@ namespace
                 AddStat(TEXT("能量余量"), FString::Printf(TEXT("%d / %d"), Model.Energy, Model.MaxEnergy));
                 AddRow(Column, Stats, 2.f, 14.f);
 
+                if (Config.bFinalLevel)
+                {
+                    const FString ImagePath = FPaths::ProjectContentDir() / TEXT("UI/Story/Reflection.png");
+                    ReflectionImage = MakeUnique<FSlateDynamicImageBrush>(FName(*ImagePath), FVector2D(105., 105.));
+                    AddRow(Column, SNew(SImage).Image(ReflectionImage.Get()), 0.f, 10.f);
+                }
                 if (!Model.FinalLine.IsEmpty())
                 {
                     AddRow(Column, SNew(SBox).WidthOverride(530.f)
@@ -261,7 +269,7 @@ namespace
                 {
                     if (!Config.bFinalLevel)
                     {
-                        AddRow(Column, MakeButton(TEXT("下一关"), [Acts]() { if (Acts.NextLevel) { Acts.NextLevel(); } },
+                        AddRow(Column, MakeButton(FString::Printf(TEXT("走进%s"), *GetLevel(Model.Level + 1).Name), [Acts]() { if (Acts.NextLevel) { Acts.NextLevel(); } },
                             true, true, ButtonWidth, 58.f), 0.f, 9.f);
                     }
                 }
@@ -271,18 +279,19 @@ namespace
                     true, false, ButtonWidth, 52.f), 0.f, 6.f);
             }
 
+            const bool bMainMenu = Model.Type == EAfterglowMenuType::Main;
             ChildSlot
             [
                 SNew(SOverlay)
                 + SOverlay::Slot()
                 [
                     SNew(SBorder)
-                    .BorderImage(&BackdropBrush)
+                    .BorderImage(bMainMenu ? &MainBackdropBrush : &BackdropBrush)
                 ]
-                + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
+                + SOverlay::Slot().HAlign(bMainMenu ? HAlign_Left : HAlign_Center).VAlign(VAlign_Center).Padding(bMainMenu ? FMargin(90.f, 0.f, 0.f, 0.f) : FMargin(0.f))
                 [
                     SNew(SBorder)
-                    .BorderImage(&PanelBrush)
+                    .BorderImage(bMainMenu ? &MainPanelBrush : &PanelBrush)
                     .Padding(FMargin(44.f, 34.f))
                     [
                         SNew(SBox).WidthOverride(650.f)
@@ -318,8 +327,11 @@ namespace
         Afterglow::FAfterglowMenuActions Actions;
         bool bAllowEscapeClose = false;
         FString FontPath;
+        TUniquePtr<FSlateDynamicImageBrush> ReflectionImage;
         TSharedPtr<STextBlock> LookText;
         FSlateColorBrush BackdropBrush = FSlateColorBrush(FLinearColor(0.006f, 0.013f, 0.022f, 0.94f));
+        FSlateColorBrush MainBackdropBrush = FSlateColorBrush(FLinearColor(.004f, .012f, .026f, .45f));
+        FSlateColorBrush MainPanelBrush = FSlateColorBrush(FLinearColor(0.01f, 0.025f, 0.04f, 0.72f));
         FSlateColorBrush PanelBrush = FSlateColorBrush(FLinearColor(0.022f, 0.047f, 0.068f, 0.98f));
     };
 }
