@@ -37,3 +37,6 @@ Desktop.ini
 
 # 构建日志
 UE游戏/Afterglow/*.log
+
+/AfterglowBuild/
+/AfterglowRelease/

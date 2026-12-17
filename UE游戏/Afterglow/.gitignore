@@ -1,0 +1,26 @@
+# Unreal Engine generated files
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+*.opensdf
+*.sdf
+*.suo
+*.VC.db
+*.VC.opendb
+*.log
+
+# Local packaging output
+installer/Output/
+AfterglowBuild/
+AfterglowRelease/
+
+# Local course presentation material
+PPT-Screenshots/
+*.pptx
+validation.json
+
+# Python cache
+__pycache__/
+*.pyc
