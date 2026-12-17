@@ -215,7 +215,7 @@ namespace Afterglow
 
         // Mirrors Motion.step(...). bOutLaunched is set when the pump launched the robot.
         bool Step(double dt, double Forward, double Strafe, double Yaw, bool bJump, const TArray<FSeg>& Solids,
-                  const TPair<FVector, FVector>* Pump, bool& bOutLaunched);
+                  const TPair<FVector, FVector>* Pump, bool& bOutLaunched, double SpeedScale = 1.);
     };
 
     // ---------------------------------------------------------------- shared helpers

@@ -18,6 +18,9 @@ class UUserWidget;
 class UTextRenderComponent;
 class UMaterialInterface;
 class USoundBase;
+class SWidget;
+class STextBlock;
+class SProgressBar;
 
 using namespace Afterglow;
 
@@ -55,7 +58,6 @@ public:
     void PlaySound(const FString& Name, const FVector& Pos, double InPitch = 1.);
     AActor* GetActorByLabel(const FString& Label) const;
     const TMap<FString, AActor*>& GetActors() const { return Actors; }
-    void SetStoryWidget(UUserWidget* InWidget) { StoryWidget = InWidget; }
     APlayerController* GetPC() const { return PC; }
     UWorld* GetWorldObj() const { return World; }
     bool IsInitialized() const { return bInitialized; }
@@ -66,10 +68,13 @@ protected:
 
 private:
     void BuildActorMap();
+    void BuildStoryProps();
+    void BeginFinalEncounter();
     void ResetSession();
     TArray<FSeg> Solids() const;
     void SetLidCollider(const FString& Name, const FSeg& Seg);
     void ClearBeam();
+    void RefreshBeam();
     void DisplayEnergy(int32 Amount);
     void UpdateMirror(int32 Index);
     void SetSignal(UMaterialInterface* Material);
@@ -120,7 +125,6 @@ private:
 
     // ------------------------------------------------------------------ world references
     UPROPERTY() TArray<TObjectPtr<UObject>> AssetRefs;
-    UPROPERTY() TObjectPtr<UUserWidget> StoryWidget;
     UPROPERTY() TObjectPtr<UAfterglowSaveGame> SaveData;
     UPROPERTY() TArray<TObjectPtr<AActor>> ActorRefs;
     UWorld* World = nullptr;
@@ -169,11 +173,11 @@ private:
     TArray<int32> Orientation;
     TArray<bool> ReceiverPowered;
     TArray<bool> CrystalInstalled;
-    int32 CarriedCrystal = -1;
+    TSet<int32> CollectedSources;
+    int32 InventoryCount() const { return CollectedSources.Num() - InstalledCrystalCount(); }
     TSet<FString> OpenBoxes;
     double Stagger = 0.;
     int32 Health = MAX_HEALTH;
-    bool bCarried = false;
     bool bInstalled = false;
     bool bUnlocked = false;
     bool bWon = false;
@@ -181,6 +185,19 @@ private:
     TArray<FBeamSegment> Path;
     TArray<FBeamEvent> Events;
     bool bPathSuccess = false;
+    bool bEmitterActive = false;
+    TMap<FString, int32> Ammo;
+    TMap<FString, int32> ReserveAmmo;
+    double ReloadTime = 0.;
+    double DashTime = 0.;
+    double DashCooldown = 0.;
+    FVector2D DashAxes = FVector2D(1., 0.);
+    bool bCacheFound = false;
+    bool bMirrorSeen = false;
+    bool bFinalEncounter = false;
+    AActor* SupplyCache = nullptr;
+    AActor* ReflectionPanel = nullptr;
+    FString ReloadWeapon;
     double ShotTime = 0.;
     int32 Processed = 0;
     int32 Energy = 4;
@@ -203,6 +220,15 @@ private:
     int32 LastEnergy = 0;
     EAfterglowMenuType ActiveMenu = EAfterglowMenuType::Main;
     TSharedPtr<FAfterglowMenu> Menu;
+    TSharedPtr<SWidget> HudRoot;
+    TSharedPtr<STextBlock> HudObjective;
+    TSharedPtr<STextBlock> HudPrompt;
+    TSharedPtr<SWidget> HudSubtitlePanel;
+    TSharedPtr<STextBlock> HudSubtitle;
+    TSharedPtr<STextBlock> HudReadout;
+    TSharedPtr<SProgressBar> HudHealth;
+    TSharedPtr<SProgressBar> HudDash;
+    TSharedPtr<SProgressBar> HudBoss;
     TFunction<void()> PendingMenuAction;
 
     friend class FAfterglowSelfTestDriver;
