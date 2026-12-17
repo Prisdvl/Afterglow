@@ -100,3 +100,7 @@ git shortlog -sne                                 # 查看成员提交统计
 三关版本在 `feature/release-v1.1` 交付，由负责人合入 `main`，并在合并提交上建立附注标签 `v1.1.1`。沿用既有成员分支与作者记录。课程文档记录 v1.0.0 的交付快照，后续构建的测试证据见《[v1.1.1 验收记录](验收记录_v1.1.1.md)》。
 
 [小组仓库](https://github.com/Prisdvl/Afterglow) · [v1.1.1 发布附件](https://github.com/Prisdvl/Afterglow/releases/tag/v1.1.1)
+
+## 8. 最终版 v1.2.0
+
+在 `feature/playtest-atmosphere` 完成三关玩法、界面、地图和晶体交互回归。Windows Shipping 构建及免安装包异目录测试通过后合入 `main`，标记 `v1.2.0`。安装包与 ZIP 通过 GitHub Release 分发，仓库保留源码、地图、校验值和[测试记录](验收记录_v1.2.0.md)。
