@@ -1,4 +1,4 @@
-# 《余光计划：最后一束光》 v1.2.0
+# 《余光计划：最后一束光》 v1.2.1
 
 **Project Afterglow** · 余光计划小组（第 17 组）· 刘科阳（负责人）
 
@@ -7,9 +7,9 @@
 ## 立即游玩
 
 - [下载页](https://prisdvl.github.io/Afterglow/)
-- [GitHub Releases](https://github.com/Prisdvl/Afterglow/releases/tag/v1.2.0)
-- 安装版：`Afterglow_Setup_v1.2.0.exe`（按当前用户安装，无需管理员权限；随游戏提供 VC++ x64 运行库，创建开始菜单与桌面快捷方式）
-- 免安装版：`Afterglow_Portable_v1.2.0.zip`（解压后运行 `Afterglow_v1.2.0_Portable/Afterglow.exe`）
+- [GitHub Releases](https://github.com/Prisdvl/Afterglow/releases/tag/v1.2.1)
+- 安装版：`Afterglow_Setup_v1.2.1.exe`（按当前用户安装，无需管理员权限；随游戏提供 VC++ x64 运行库，创建开始菜单与桌面快捷方式）
+- 免安装版：`Afterglow_Portable_v1.2.1.zip`（解压后运行 `Afterglow_v1.2.1_Portable/Afterglow.exe`）
 - 支持系统：Windows 10 / 11 x64，支持 DirectX 12 的显卡
 - 未签名个人作品：首次运行时 Windows SmartScreen 可能要求确认，点击「更多信息 → 仍要运行」即可
 - 存档、评级与画质设置保存在 `%LOCALAPPDATA%\Afterglow\Saved`
@@ -26,7 +26,7 @@
 | 提示 / 冲刺 / 换弹 | H / F / R |
 | 暂停、重来本关 | Esc 打开菜单 |
 
-## v1.2.0 内容
+## v1.2.1 内容
 
 ### 三个关卡与流转
 
@@ -64,7 +64,7 @@
 <details>
 <summary>主控信号塔</summary>
 
-工作台前侧的发光底座上有一颗晶体。北侧样本箱首次给武器，第二次给另一颗晶体。两颗可以同时携带，任意空槽都能装。初始状态旋转 2 号镜，启动发射器，等北侧亮起后再转动 1、2 号镜。击败巨蟹后，与出口旁的检修镜互动。
+工作台前侧的发光底座上有一颗晶体。北侧样本箱首次给武器，第二次给另一颗晶体。两颗可以同时携带。在台面靠近绿标按 Q 可直接装入最近的空槽，也可瞄准插槽按 E。样本箱只触发一波普通蟹潮。初始状态旋转 2 号镜，启动发射器，等北侧亮起后再转动 1、2 号镜。击败巨蟹后，与出口旁的检修镜互动。
 
 </details>
 
@@ -76,18 +76,18 @@
 # 第 1 关：47 项
 Afterglow.exe -AfterglowSelfTest -windowed -ResX=640 -ResY=360 -NoSplash
 
-# 第 2 关：32 项
+# 第 2 关：33 项
 Afterglow.exe -AfterglowTestMap=/Game/Maps/AfterglowLevel2 -AfterglowSelfTest -windowed -ResX=640 -ResY=360 -NoSplash
 
-# 第 3 关：42 项
+# 第 3 关：43 项
 Afterglow.exe -AfterglowTestMap=/Game/Maps/AfterglowLevel3 -AfterglowSelfTest -windowed -ResX=640 -ResY=360 -NoSplash
 ```
 
 结果写入 `%LOCALAPPDATA%\Afterglow\Saved\`：
 
 - `AfterglowCppSelfTest.txt` → `AFTERGLOW_CPP_VALIDATED 47/47`
-- `AfterglowCppSelfTest_L2.txt` → `AFTERGLOW_CPP_VALIDATED 32/32 level=2`
-- `AfterglowCppSelfTest_L3.txt` → `AFTERGLOW_CPP_VALIDATED 42/42 level=3`
+- `AfterglowCppSelfTest_L2.txt` → `AFTERGLOW_CPP_VALIDATED 33/33 level=2`
+- `AfterglowCppSelfTest_L3.txt` → `AFTERGLOW_CPP_VALIDATED 43/43 level=3`
 
 ## 从源码构建
 
@@ -102,8 +102,8 @@ Afterglow.exe -AfterglowTestMap=/Game/Maps/AfterglowLevel3 -AfterglowSelfTest -w
 ```
 
 - `package_windows.bat` 使用 `UE_ROOT`（默认 `E:/Epic Games/UE_5.8`），调用 `RunUAT.bat BuildCookRun`，构建并 Cook 三张地图。
-- 安装脚本 `installer/AfterglowSetup.iss` 会打包 Shipping 目录及其中的应用本地运行库，输出 `Afterglow_Setup_v1.2.0.exe`。
-- 免安装 zip 由 Shipping 目录压缩生成，顶层目录为 `Afterglow_v1.2.0_Portable`。
+- 安装脚本 `installer/AfterglowSetup.iss` 会打包 Shipping 目录及其中的应用本地运行库，输出 `Afterglow_Setup_v1.2.1.exe`。
+- 免安装 zip 由 Shipping 目录压缩生成，顶层目录为 `Afterglow_v1.2.1_Portable`。
 
 ## 工程结构
 

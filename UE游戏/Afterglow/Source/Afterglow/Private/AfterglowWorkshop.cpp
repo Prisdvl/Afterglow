@@ -551,7 +551,7 @@ void AAfterglowWorkshop::Tick(float DeltaSeconds)
     }
     FAfterglowInputState In;
     const FKey TrackedKeys[] = {
-        EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::E, EKeys::R, EKeys::H, EKeys::F, EKeys::SpaceBar,
+        EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::E, EKeys::Q, EKeys::R, EKeys::H, EKeys::F, EKeys::SpaceBar,
         EKeys::LeftBracket, EKeys::RightBracket, EKeys::LeftMouseButton, EKeys::Escape };
     for (const FKey& Key : TrackedKeys)
     {
@@ -743,6 +743,35 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
                 {
                     Interact(TargetName);
                 }
+                else if (IsNew(EKeys::Q) && Level.bFinalLevel && InventoryCount() > 0)
+                {
+                    int32 Socket = INDEX_NONE;
+                    double BestDistance = FMath::Square(85.);
+                    const FVector Feet = Motion.Position;
+                    // Both sockets sit on the same open workbench. Allow installation from its top without precise aim.
+                    if (Feet.Z >= 88. && Feet.Z <= 117. && Feet.X >= -146. && Feet.X <= 186. &&
+                        Feet.Y >= -83. && Feet.Y <= 139.)
+                    {
+                        for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
+                        {
+                            if (CrystalInstalled[Index]) { continue; }
+                            const double Distance = FVector::DistSquared2D(Feet, BenchPoint(Level.Sockets[Index]));
+                            if (Distance < BestDistance)
+                            {
+                                Socket = Index;
+                                BestDistance = Distance;
+                            }
+                        }
+                    }
+                    if (Socket != INDEX_NONE)
+                    {
+                        Interact(Socket == 0 ? FString(TEXT("Socket")) : FString::Printf(TEXT("Socket%d"), Socket));
+                    }
+                    else
+                    {
+                        Notify(TEXT("登上工作台，走近绿色插槽后按 Q。"));
+                    }
+                }
                 if (IsNew(EKeys::H))
                 {
                     const int32 HintIndex = bInstalled ? 2 : (InventoryCount() > 0 || InstalledCrystalCount() > 0) ? 1 : 0;
@@ -780,9 +809,11 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         }
         if (LotteryPtr->State == TEXT("ready"))
         {
-            if (Waves.IsValid() && LotteryPtr->Held.Contains(LotteryPtr->Reward))
+            if (Waves.IsValid() && LotteryPtr->Held.Contains(LotteryPtr->Reward) && !bFinalEncounter &&
+                (!Level.bFinalLevel || !bBoxWaveQueued))
             {
                 Waves->Queue();
+                bBoxWaveQueued = true;
                 Notify(TEXT("获得武器，按 E 装备。蟹潮正在接近。"));
             }
             else
@@ -906,6 +937,7 @@ void AAfterglowWorkshop::ResetSession()
     bCacheFound = false;
     bMirrorSeen = false;
     bFinalEncounter = false;
+    bBoxWaveQueued = false;
     if (SupplyCache) { SupplyCache->SetActorHiddenInGame(false); }
     if (ReflectionPanel) { ReflectionPanel->SetActorHiddenInGame(true); }
     Ammo = { { TEXT("M1911"), 12 }, { TEXT("RayGun"), 8 } };
@@ -1190,9 +1222,12 @@ void AAfterglowWorkshop::BeginFinalEncounter()
         LotteryPtr->Equip(TEXT("M1911"));
     }
     Health = MAX_HEALTH;
+    Ammo.FindOrAdd(TEXT("M1911")) = 12;
+    Ammo.FindOrAdd(TEXT("RayGun")) = 8;
+    PlaySound(TEXT("Door"), Level.DoorCenter, 1.25);
     ReserveAmmo.FindOrAdd(TEXT("M1911")) = 96;
     ReserveAmmo.FindOrAdd(TEXT("RayGun")) = 64;
-    Notify(TEXT("巨蟹守住了走廊。护甲收起时射击，按 F 闪避。"));
+    Notify(TEXT("双路信号恢复。巨蟹已出现在东侧出口前，护甲打开时射击。"));
 }
 
 FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, const TArray<FSeg>& SolidList)
@@ -1228,6 +1263,7 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
     for (const FNamedPoint& Box : BOXES)
     {
         const FString Name(Box.Name);
+        if (Name == TEXT("SampleBox") && Level.bFinalLevel && CollectedSources.Contains(0)) { continue; }
         if (!OpenBoxes.Contains(Name)) { Targets.Add(Name, Box.Pos); }
     }
     if (bNightWatch)
@@ -1268,6 +1304,8 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
             Position = FVector(FMath::Min(LotteryCasingSeg.Hi.X - 2., FMath::Max(LotteryCasingSeg.Lo.X + 2., X)),
                                SourcePos.Y, SourcePos.Z);
         }
+        const int32 Socket = ParseTargetIndex(Name, TEXT("Socket"), 0);
+        const bool bCanInstall = CrystalInstalled.IsValidIndex(Socket) && !CrystalInstalled[Socket] && InventoryCount() > 0;
         const FVector Difference = Position - Eye;
         const double Distance = Difference.Size();
         if (!(1. < Distance && Distance <= 70.)) { continue; }
@@ -1276,10 +1314,11 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
         const FString Ignored = ReceiverIndex >= 0
             ? (ReceiverIndex == 0 ? TEXT("ReceiverUnit") : FString::Printf(TEXT("ReceiverUnit%d"), ReceiverIndex))
             : (Name == TEXT("LotteryOffer") ? TEXT("SampleBox") : Name);
-        if (Alignment > Best && !BlocksView(Eye, Position, SolidList, Ignored))
+        const double Priority = Alignment + (bCanInstall && Alignment >= .88 ? .09 : 0.);
+        if (Priority > Best && !BlocksView(Eye, Position, SolidList, Ignored))
         {
             Result = Name;
-            Best = Alignment;
+            Best = Priority;
         }
     }
     return Result;
@@ -1335,13 +1374,21 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
             Notify(TEXT("请离开箱盖，再打开补给箱。"));
             return;
         }
-        LotteryPtr->Start();
+        if (Level.bFinalLevel && CollectedSources.Contains(0))
+        {
+            Notify(TEXT("箱内晶体已领取，前往工作台。"));
+            return;
+        }
+        if (LotteryPtr->State != TEXT("closed")) { return; }
+        // Once the tower has issued its weapon, every draw until collection is the quest crystal.
+        LotteryPtr->Start(Level.bFinalLevel && LotteryPtr->DrawCount > 0 ? FString(TEXT("Crystal")) : FString());
         StoryBeat(TEXT("box"));
         PlaySound(TEXT("Latch"), FVector(-58., 190., 179.));
         Notify(TEXT("补给箱正在运转……"));
     }
     else if (LotteryPtr.IsValid() && TargetName == TEXT("LotteryOffer"))
     {
+        if (LotteryPtr->State != TEXT("ready")) { return; }
         const FString Reward = LotteryPtr->Collect();
         if (Reward == TEXT("Crystal") && !CollectedSources.Contains(0))
         {
@@ -1636,7 +1683,18 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (bInstalled)
     {
-        if (Level.Receivers.Num() > 1)
+        if (Level.bFinalLevel)
+        {
+            if (!ReceiverPowered[0])
+            {
+                Objective = TEXT("北路：让 1、2 号镜标线与 4 号镜同向，再开启发射器");
+            }
+            else
+            {
+                Objective = TEXT("北路已亮  /  将 1、2 号镜各旋转一次，等待南路点亮");
+            }
+        }
+        else if (Level.Receivers.Num() > 1)
         {
             Objective = FString::Printf(TEXT("点亮全部接收器  /  已点亮 %d/%d"),
                                         NumReceiversPowered(), Level.Receivers.Num());
@@ -1648,7 +1706,8 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (InventoryCount() > 0)
     {
-        Objective = FString::Printf(TEXT("携带 %d 颗  /  已装 %d/%d  /  对准空槽按 E"), InventoryCount(), InstalledCrystalCount(), Level.Sockets.Num());
+        Objective = FString::Printf(TEXT("携带 %d 颗  /  已装 %d/%d  /  %s"), InventoryCount(), InstalledCrystalCount(),
+                                    Level.Sockets.Num(), Level.bFinalLevel ? TEXT("在台面靠近绿标按 Q 安装") : TEXT("对准空槽按 E"));
     }
     else if (Level.bFinalLevel && !CollectedSources.Contains(1))
     {
@@ -1686,7 +1745,7 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (TargetName == TEXT("SampleBox") && LotteryPtr.IsValid())
     {
-        Action = TEXT("E  打开补给箱");
+        Action = Level.bFinalLevel && LotteryPtr->DrawCount > 0 ? TEXT("E  取出任务晶体") : TEXT("E  打开补给箱");
     }
     else if (Afterglow::IsBoxName(TargetName))
     {
@@ -2300,7 +2359,12 @@ void AAfterglowWorkshop::RunSelfTest()
             for (int32 Draw = 0; Draw < 2; ++Draw)
             {
                 UseAt(ShelfFeet, FVector(-58., 190., 179.), TEXT("SampleBox"));
-                LotteryPtr->Update(2.);
+                // Advance through the same update path as the normal game, including the wave gate.
+                for (int32 Frame = 0; Frame < 30; ++Frame) { StepTick(.08, {}, {}, FVector2D::ZeroVector); }
+                if (Level.bFinalLevel && Draw == 1)
+                {
+                    Check(LotteryPtr->Reward == TEXT("Crystal") && bBoxWaveQueued, TEXT("campaign.guaranteed_crystal_single_wave"));
+                }
                 UseAt(ShelfFeet, FVector(-58., 186., 191.), TEXT("LotteryOffer"));
                 LotteryPtr->Update(1.);
             }
@@ -2312,7 +2376,14 @@ void AAfterglowWorkshop::RunSelfTest()
         {
             UseAt(FVector(53., 69., 92.), BenchPoint(Config.Sockets[0]), TEXT("Socket"));
             Check(InventoryCount() == 1, TEXT("campaign.occupied_slot_preserves_inventory"));
-            UseAt(FVector(56., -22., 92.), BenchPoint(Config.Sockets[1]), TEXT("Socket1"));
+            Interact(TEXT("SampleBox"));
+            Check(LotteryPtr.IsValid() && LotteryPtr->State == TEXT("closed") && LotteryPtr->DrawCount == 2,
+                  TEXT("campaign.sample_box_stops_after_crystal"));
+            Motion.Position = FVector(56., -22., 92.);
+            Yaw = -90.;   // Deliberately aim away from the slot.
+            Pitch = 0.;
+            StepTick(.016, TSet<FKey>{ EKeys::Q }, {}, FVector2D::ZeroVector);
+            StepTick(.016, {}, {}, FVector2D::ZeroVector);
             Check(CrystalInstalled[1] && InventoryCount() == 0, TEXT("campaign.south_installed"));
         }
         Check(AllCrystalsInstalled(), TEXT("campaign.crystals_installed"));
@@ -2377,6 +2448,12 @@ void AAfterglowWorkshop::RunSelfTest()
         };
         if (LevelNumber == 2)
         {
+            const AActor* LeftLens = GetActorByLabel(TEXT("ReceiverLens"));
+            const AActor* RightLens = GetActorByLabel(TEXT("ReceiverLens1"));
+            Check(LeftLens && RightLens &&
+                  LeftLens->GetActorLocation().X > BenchPoint(Config.Receivers[0]).X &&
+                  RightLens->GetActorLocation().X < BenchPoint(Config.Receivers[1]).X,
+                  TEXT("campaign.receiver_lenses_face_beam"));
             Check(HasPlanarClearance(TEXT("InstrumentLow"), TEXT("ReceiverUnit")) &&
                   HasPlanarClearance(TEXT("SocketBase"), TEXT("Mirror3Base")),
                   TEXT("campaign.cryo_device_clearance"));
@@ -2521,6 +2598,7 @@ void AAfterglowWorkshop::RunSelfTest()
         Check(LotteryPtr->State == TEXT("rolling"), TEXT("lottery.start"));
         LotteryPtr->Update(2.0);
         Check(LotteryPtr->State == TEXT("ready") && !LotteryPtr->Reward.IsEmpty(), TEXT("lottery.ready"));
+        if (LotteryPtr->State != TEXT("ready")) { return; }
         const FString Reward = LotteryPtr->Collect();
         Check(LotteryPtr->State == TEXT("closing") && Reward == LotteryPtr->Reward, TEXT("lottery.collect"));
         LotteryPtr->Update(1.0);

@@ -409,10 +409,14 @@ namespace Afterglow
         }
     }
 
-    void FLottery::Start()
+    void FLottery::Start(const FString& GuaranteedReward)
     {
         ++DrawCount;
-        if (DrawCount == 1 && HeldOrder.Num())
+        if (!GuaranteedReward.IsEmpty())
+        {
+            Reward = GuaranteedReward;
+        }
+        else if (DrawCount == 1 && HeldOrder.Num())
         {
             Reward = HeldOrder[FMath::RandRange(0, HeldOrder.Num() - 1)];
         }

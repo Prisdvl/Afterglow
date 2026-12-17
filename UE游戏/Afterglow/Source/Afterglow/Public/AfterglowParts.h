@@ -87,7 +87,7 @@ namespace Afterglow
         void SetLid(double Openness);
         void Display(const FString& Choice, double Height);
         void CenterActor(AActor* Actor, const FVector& Target);
-        void Start();
+        void Start(const FString& GuaranteedReward = FString());
         FString Collect();
         void Equip(const FString& InReward);
         void DrawHeld(double dt, const FVector& Eye, const FVector& Forward, const FVector& Up, double Yaw, double Pitch,

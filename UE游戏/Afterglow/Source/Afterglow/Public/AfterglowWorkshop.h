@@ -195,6 +195,7 @@ private:
     bool bCacheFound = false;
     bool bMirrorSeen = false;
     bool bFinalEncounter = false;
+    bool bBoxWaveQueued = false;
     AActor* SupplyCache = nullptr;
     AActor* ReflectionPanel = nullptr;
     FString ReloadWeapon;
