@@ -5,8 +5,11 @@
 #include "InputCoreTypes.h"
 #include "GameFramework/Actor.h"
 #include "AfterglowCore.h"
+#include "AfterglowLevels.h"
+#include "AfterglowMenu.h"
 #include "AfterglowNav.h"
 #include "AfterglowParts.h"
+#include "AfterglowSaveGame.h"
 #include "AfterglowWorkshop.generated.h"
 
 class APlayerController;
@@ -70,12 +73,13 @@ private:
     void DisplayEnergy(int32 Amount);
     void UpdateMirror(int32 Index);
     void SetSignal(UMaterialInterface* Material);
+    void UpdateReceiverSignals();
     void UpdateDoor();
     void EyeAndAxes(FVector& Eye, FVector& Forward, FVector& Up) const;
     bool FinishAtExit(const FVector& PreviousPos);
     FString Target(const FVector& Eye, const FVector& Forward, const TArray<FSeg>& SolidList);
     void Interact(const FString& TargetName);
-    void PickUpCrystal();
+    void PickUpCrystal(int32 Index = 0);
     void ShowBeam(double dt);
     void DrawOverlay(const FVector& Eye, const FVector& Forward, const FVector& Up, const FString& TargetName);
     void DrawTextOverlay(const FVector& Eye, const FVector& Forward, const FVector& Up, const FString& TargetName);
@@ -85,9 +89,39 @@ private:
     UTextRenderComponent* TextOf(AActor* Actor) const;
     static void ApplyMaterial(AActor* Actor, UMaterialInterface* Material);
 
+    // ------------------------------------------------------------------ campaign flow, menus and persistence
+    void LoadProgress();
+    void EnsureProgressArrays();
+    void SaveProgress();
+    void RecordLevelStarted(int32 InLevel);
+    void RecordLevelComplete();
+    void ShowMainMenu();
+    void ShowPauseMenu();
+    void ShowResultsMenu();
+    void CloseMenu();
+    void DeferMenuAction(TFunction<void()> Action);
+    void SetGameInput(bool bGame);
+    void OpenLevelForLevel(int32 InLevel);
+    void ContinueGame();
+    void RestartLevel();
+    void ReturnToMainMenu();
+    void QuitGame();
+    void SetLookIndex(int32 NewIndex, bool bSave);
+    bool AllReceiversPowered() const;
+    bool AllCrystalsInstalled() const;
+    int32 NumReceiversPowered() const;
+    int32 InstalledCrystalCount() const;
+    FString LooseCrystalLabel(int32 Index) const;
+    FString InstalledCrystalLabel(int32 Index) const;
+    FString SocketBaseLabel(int32 Index) const;
+    FString SocketRingLabel(int32 Index) const;
+    FString ReceiverLensLabel(int32 Index) const;
+    FString MirrorLabel(int32 Index) const;
+
     // ------------------------------------------------------------------ world references
     UPROPERTY() TArray<TObjectPtr<UObject>> AssetRefs;
     UPROPERTY() TObjectPtr<UUserWidget> StoryWidget;
+    UPROPERTY() TObjectPtr<UAfterglowSaveGame> SaveData;
     UPROPERTY() TArray<TObjectPtr<AActor>> ActorRefs;
     UWorld* World = nullptr;
     APlayerController* PC = nullptr;
@@ -127,10 +161,15 @@ private:
     TUniquePtr<FMonologue> Story;
 
     // ------------------------------------------------------------------ session state
+    FLevelConfig Level;
+    int32 LevelNumber = 1;
     FMotion Motion;
     double Yaw = 0.;
     double Pitch = 0.;
-    int32 Orientation[4] = { 0, 0, 0, 0 };
+    TArray<int32> Orientation;
+    TArray<bool> ReceiverPowered;
+    TArray<bool> CrystalInstalled;
+    int32 CarriedCrystal = -1;
     TSet<FString> OpenBoxes;
     double Stagger = 0.;
     int32 Health = MAX_HEALTH;
@@ -151,6 +190,20 @@ private:
     double NoteTime = 0.;
     int32 LookIndex = 3;
     TSet<FKey> PreviousKeys;
+
+    // ------------------------------------------------------------------ campaign flow and menus
+    bool bSelfTestMode = false;
+    bool bMenuOpen = false;
+    bool bGameActive = true;
+    bool bResultsShown = false;
+    double LevelTime = 0.;
+    double WinTime = 0.;
+    double ResultsDelay = 0.;
+    FString LastRank;
+    int32 LastEnergy = 0;
+    EAfterglowMenuType ActiveMenu = EAfterglowMenuType::Main;
+    TSharedPtr<FAfterglowMenu> Menu;
+    TFunction<void()> PendingMenuAction;
 
     friend class FAfterglowSelfTestDriver;
 };

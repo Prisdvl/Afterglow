@@ -63,12 +63,17 @@ namespace Afterglow
         static TUniquePtr<FMonologue> Create(AAfterglowWorkshop* Host, APlayerController* PC);
         void Reset();
         void Enqueue(const FString& Beat);
-        void Conclude();
+        void Conclude(const FString& Beat = TEXT("exit"));
         void Update(double dt);
         bool HasSeen(const FString& Beat) const { return Seen.Contains(Beat); }
+        bool IsIdle() const { return !bVisible && Pending.Num() == 0; }
+        // Per-level dialogue overrides, including beats that are absent from the base story table.
+        void SetLine(const FString& Beat, const FString& InText, double Duration);
 
         TArray<FString> Pending;
         TSet<FString> Seen;
+        TMap<FString, FString> Overrides;
+        TMap<FString, double> OverrideDurations;
         double Time = .65;
         bool bVisible = false;
         UUserWidget* Widget = nullptr;

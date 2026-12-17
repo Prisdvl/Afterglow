@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -58,13 +59,25 @@ public:
             if (!World->GetFirstPlayerController()) { continue; }
             const FString MapName = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
             if (MapName.EndsWith(TEXT("AfterglowNightWatchExterior")) || MapName.EndsWith(TEXT("AfterglowNightWatchDressed"))
-                || MapName.EndsWith(TEXT("AfterglowNightWatch")) || MapName.EndsWith(TEXT("AfterglowWorkshop")))
+                || MapName.EndsWith(TEXT("AfterglowNightWatch")) || MapName.EndsWith(TEXT("AfterglowWorkshop"))
+                || MapName.EndsWith(TEXT("AfterglowLevel2")) || MapName.EndsWith(TEXT("AfterglowLevel3")))
             {
                 GameWorld = World;
                 break;
             }
         }
         if (!GameWorld) { return true; }
+
+        if (!bMapRedirected)
+        {
+            bMapRedirected = true;
+            FString RequestedMap;
+            if (FParse::Value(FCommandLine::Get(), TEXT("AfterglowTestMap="), RequestedMap) && !RequestedMap.IsEmpty())
+            {
+                UGameplayStatics::OpenLevel(GameWorld, FName(*RequestedMap), true);
+                return true;
+            }
+        }
 
         AAfterglowWorkshop* Workshop = nullptr;
         if (ActiveWorkshop.IsValid() && ActiveWorkshop->GetWorld() == GameWorld)
@@ -107,11 +120,13 @@ public:
     static FTSTicker::FDelegateHandle TickerHandle;
     static TWeakObjectPtr<AAfterglowWorkshop> ActiveWorkshop;
     static bool bSelfTestRequested;
+    static bool bMapRedirected;
 };
 
 FTSTicker::FDelegateHandle FAfterglowModule::TickerHandle;
 TWeakObjectPtr<AAfterglowWorkshop> FAfterglowModule::ActiveWorkshop;
 bool FAfterglowModule::bSelfTestRequested = false;
+bool FAfterglowModule::bMapRedirected = false;
 
 IMPLEMENT_PRIMARY_GAME_MODULE(FAfterglowModule, Afterglow, "Afterglow");
 
