@@ -673,12 +673,12 @@ namespace Afterglow
     }
 
     // ------------------------------------------------------------------ FCrabWaves
-    FCrabWaves::FCrabWaves(AAfterglowWorkshop* InHost, const TMap<FString, AActor*>& Actors, bool bInPump)
+    FCrabWaves::FCrabWaves(AAfterglowWorkshop* InHost, const TMap<FString, AActor*>& Actors, bool bInPump,
+                           const TArray<FString>& SpawnPorts)
         : Host(InHost), bPump(bInPump)
     {
         PumpCenter = PUMP_CENTER;
         PumpLanding = PUMP_LANDING;
-        const TCHAR* TVLabels[4] = { TEXT("CrabTV1"), TEXT("CrabTV2"), TEXT("CrabTV3"), TEXT("CrabTV4") };
         AActor* Desk = nullptr;
         if (AActor* const* FoundDesk = Actors.Find(FString(TEXT("CrabTVDesk")))) { Desk = *FoundDesk; }
         if (!Desk) { bValid = false; return; }
@@ -694,22 +694,23 @@ namespace Afterglow
         const double Front = DeskCenter.X - DeskExtent.X;
         PortOrigin.Reset();
         PortLandingXY.Reset();
-        for (int32 i = 0; i < 4; ++i)
+        for (int32 i = 0; i < SpawnPorts.Num(); ++i)
         {
-            AActor* const* Found = Actors.Find(FString(TVLabels[i]));
+            AActor* const* Found = Actors.Find(SpawnPorts[i]);
             if (!Found || !*Found) { bValid = false; continue; }
             FVector Center, Extent;
             (*Found)->GetActorBounds(false, Center, Extent);
             PortOrigin.Add(FVector(Center.X - Extent.X - 2., Center.Y, Center.Z - 4.));
             PortLandingXY.Add(FVector2D(Front - (i < 2 ? 18. : 44.), Center.Y));
         }
-        if (PortOrigin.Num() < 4) { bValid = false; }
+        if (PortOrigin.IsEmpty() || PortOrigin.Num() != SpawnPorts.Num()) { bValid = false; }
         Reset();
     }
 
-    TUniquePtr<FCrabWaves> FCrabWaves::FromScene(AAfterglowWorkshop* Host, const TMap<FString, AActor*>& Actors, bool bPump)
+    TUniquePtr<FCrabWaves> FCrabWaves::FromScene(AAfterglowWorkshop* Host, const TMap<FString, AActor*>& Actors, bool bPump,
+                                                 const TArray<FString>& SpawnPorts)
     {
-        TUniquePtr<FCrabWaves> Result = MakeUnique<FCrabWaves>(Host, Actors, bPump);
+        TUniquePtr<FCrabWaves> Result = MakeUnique<FCrabWaves>(Host, Actors, bPump, SpawnPorts);
         if (!Result->bValid)
         {
             return nullptr;

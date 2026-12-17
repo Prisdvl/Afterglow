@@ -1,92 +1,17 @@
 // Shared optical rules, level layout, collision and first-person motion.
 #include "AfterglowCore.h"
+#include "AfterglowLevels.h"
 
 namespace Afterglow
 {
     FTraceResult Trace(const int32 Orientations[4], bool bCrystalEnabled)
     {
-        FTraceResult Result;
-        FVector2D Position = SOURCE;
-        FVector2D Direction(1., 0.);
-        int32 Energy = 4;
-        bool bUsed = false;
-
-        struct FObj { FVector2D P; EBeamEvent Kind; int32 Index; };
-        TArray<FObj> Objects;
-        Objects.Reserve(6);
-        for (int32 i = 0; i < 4; ++i) { Objects.Add({ MIRRORS[i], EBeamEvent::Mirror, i }); }
-        Objects.Add({ RECEIVER, EBeamEvent::Receiver, -1 });
-
-        for (int32 Step = 0; Step < 32; ++Step)
-        {
-            double BestAlong = TNumericLimits<double>::Max();
-            FVector2D Hit = FVector2D::ZeroVector;
-            EBeamEvent Kind = EBeamEvent::Wall;
-            int32 HitIndex = -1;
-            bool bFound = false;
-
-            auto Consider = [&](const FObj& Obj)
-            {
-                const FVector2D Delta = Obj.P - Position;
-                const double Along = Delta.X * Direction.X + Delta.Y * Direction.Y;
-                const double Across = FMath::Abs(Delta.X * Direction.Y - Delta.Y * Direction.X);
-                if (Along > .1 && Across < 1. && (!bFound || Along < BestAlong))
-                {
-                    BestAlong = Along; Hit = Obj.P; Kind = Obj.Kind; HitIndex = Obj.Index; bFound = true;
-                }
-            };
-
-            for (const FObj& Obj : Objects) { Consider(Obj); }
-            if (bCrystalEnabled && !bUsed) { Consider({ CRYSTAL, EBeamEvent::Crystal, -1 }); }
-
-            double WallDist = 0.;
-            if (Direction.X > 0) { WallDist = (850. - Position.X) / Direction.X; }
-            else if (Direction.X < 0) { WallDist = (-850. - Position.X) / Direction.X; }
-            else if (Direction.Y > 0) { WallDist = (600. - Position.Y) / Direction.Y; }
-            else { WallDist = (-600. - Position.Y) / Direction.Y; }
-            if (!bFound || WallDist < BestAlong)
-            {
-                BestAlong = WallDist;
-                Hit = Position + WallDist * Direction;
-                Kind = EBeamEvent::Wall;
-                HitIndex = -1;
-            }
-
-            Result.Segments.Add({ Position, Hit, Energy });
-
-            if (Kind == EBeamEvent::Wall)
-            {
-                Result.Events.Add({ Kind, -1, Energy });
-                Result.bSuccess = false;
-                return Result;
-            }
-            if (Kind == EBeamEvent::Receiver)
-            {
-                Result.Events.Add({ Kind, -1, Energy });
-                Result.bSuccess = Energy >= 2;
-                return Result;
-            }
-            if (Kind == EBeamEvent::Mirror)
-            {
-                Energy -= 1;
-                Result.Events.Add({ Kind, HitIndex, Energy });
-                if (Energy <= 0)
-                {
-                    Result.bSuccess = false;
-                    return Result;
-                }
-                const double dx = Direction.X, dy = Direction.Y;
-                Direction = Orientations[HitIndex] == 0 ? FVector2D(dy, dx) : FVector2D(-dy, -dx);
-            }
-            else
-            {
-                Energy = FMath::Min(4, Energy + 2);
-                bUsed = true;
-                Result.Events.Add({ Kind, -1, Energy });
-            }
-            Position = Hit;
-        }
-        return Result;
+        const FLevelConfig& Level = GetLevel(1);
+        TArray<int32> InOrientations;
+        InOrientations.SetNum(4);
+        for (int32 Index = 0; Index < 4; ++Index) { InOrientations[Index] = Orientations[Index]; }
+        TArray<bool> InCrystals = { bCrystalEnabled };
+        return TraceLevel(Level, InOrientations, InCrystals);
     }
 
     const TArray<FProp>& FixedProps()
@@ -140,7 +65,8 @@ namespace Afterglow
         return Props;
     }
 
-    TArray<FSeg> Colliders(double DoorLift, bool bNightWatch, bool bLiving, bool bExpandedRoom)
+    TArray<FSeg> Colliders(double DoorLift, bool bNightWatch, bool bLiving, bool bExpandedRoom,
+                            const FVector& DoorCenter, const FVector& DoorSize)
     {
         TArray<FSeg> Fixed;
         for (const FProp& P : FixedProps()) { Fixed.Add(BoundsOf(P.Center, P.Size, P.Name)); }
@@ -168,7 +94,7 @@ namespace Afterglow
             }
             Out.Add(S);
         }
-        const FSeg Door = BoundsOf(DOOR_CENTER, DOOR_SIZE, TEXT("Door"));
+        const FSeg Door = BoundsOf(DoorCenter, DoorSize, TEXT("Door"));
         Out.Add(FSeg(TEXT("Door"), Door.Lo + FVector(0., 0., DoorLift), Door.Hi + FVector(0., 0., DoorLift)));
         return Out;
     }

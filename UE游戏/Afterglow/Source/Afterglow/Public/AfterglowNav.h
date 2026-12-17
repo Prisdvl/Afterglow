@@ -132,8 +132,8 @@ namespace Afterglow
     class FCrabWaves
     {
     public:
-        static TUniquePtr<FCrabWaves> FromScene(AAfterglowWorkshop* Host, const TMap<FString, AActor*>& Actors, bool bPump);
-        FCrabWaves(AAfterglowWorkshop* Host, const TMap<FString, AActor*>& Actors, bool bPump);
+        static TUniquePtr<FCrabWaves> FromScene(AAfterglowWorkshop* Host, const TMap<FString, AActor*>& Actors, bool bPump, const TArray<FString>& SpawnPorts);
+        FCrabWaves(AAfterglowWorkshop* Host, const TMap<FString, AActor*>& Actors, bool bPump, const TArray<FString>& SpawnPorts);
 
         void Reset();
         void Queue() { ++Queued; }

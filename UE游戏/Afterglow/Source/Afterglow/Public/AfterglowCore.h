@@ -54,6 +54,7 @@ namespace Afterglow
         TArray<FBeamSegment> Segments;
         TArray<FBeamEvent> Events;
         bool bSuccess = false;
+        int32 ReceiverIndex = -1;
     };
 
     AFTERGLOW_API FTraceResult Trace(const int32 Orientations[4], bool bCrystalEnabled);
@@ -137,7 +138,8 @@ namespace Afterglow
     AFTERGLOW_API const TArray<FProp>& NightFixtureProps();
 
     // Mirrors colliders(door_lift, night_watch=True, living=False, expanded_room=False).
-    AFTERGLOW_API TArray<FSeg> Colliders(double DoorLift, bool bNightWatch, bool bLiving, bool bExpandedRoom);
+    AFTERGLOW_API TArray<FSeg> Colliders(double DoorLift, bool bNightWatch, bool bLiving, bool bExpandedRoom,
+                                        const FVector& DoorCenter = DOOR_CENTER, const FVector& DoorSize = DOOR_SIZE);
 
     inline bool Overlaps(double x, double y, const FVector& Lo, const FVector& Hi)
     {

@@ -266,11 +266,17 @@ namespace Afterglow
         }
     }
 
-    void FMonologue::Conclude()
+    void FMonologue::SetLine(const FString& Beat, const FString& InText, double Duration)
+    {
+        Overrides.Add(Beat, InText);
+        OverrideDurations.Add(Beat, Duration);
+    }
+
+    void FMonologue::Conclude(const FString& Beat)
     {
         Pending.Reset();
         Time = FMath::Min(Time, 1.2);
-        Enqueue(TEXT("exit"));
+        Enqueue(Beat);
     }
 
     void FMonologue::Update(double dt)
@@ -287,10 +293,14 @@ namespace Afterglow
         {
             const FString Beat = Pending[0];
             Pending.RemoveAt(0, 1, EAllowShrinking::No);
-            if (const FLineDef* Line = FindLine(Beat))
+            const FLineDef* Line = FindLine(Beat);
+            const FString* Override = Overrides.Find(Beat);
+            if (Line || Override)
             {
-                Time = Line->Duration;
-                if (Text) { Text->SetText(FText::FromString(FString(Line->Text))); }
+                const double* CustomDuration = OverrideDurations.Find(Beat);
+                Time = CustomDuration ? *CustomDuration : (Line ? Line->Duration : 5.);
+                const FString LineText = Override ? *Override : FString(Line->Text);
+                if (Text) { Text->SetText(FText::FromString(LineText)); }
                 if (Widget) { Widget->SetVisibility(ESlateVisibility::HitTestInvisible); }
                 bVisible = true;
             }

@@ -1,8 +1,8 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.7",
+	"EngineAssociation": "5.8",
 	"Category": "Games",
-	"Description": "Project Afterglow - editor-playable optical puzzle prototype",
+	"Description": "Project Afterglow - three-level first-person optical puzzle game",
 	"Modules": [
 		{
 			"Name": "Afterglow",

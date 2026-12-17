@@ -93,3 +93,10 @@ git shortlog -sne                                 # 查看成员提交统计
 ```
 
 发布前检查清单：`main` 工作区干净、标签已推送、`README.md` 的运行与操作说明与当前版本一致、`validate_workshop.py` 输出 `AFTERGLOW_WORKSHOP_VALIDATED 120 checkpoints`、`check_rules.py` 无报错。
+
+
+## 7. 里程碑 2 的后续版本
+
+三关版本在 `feature/release-v1.1` 交付，由负责人合入 `main`，并在合并提交上建立附注标签 `v1.1.1`。沿用既有成员分支与作者记录。课程文档记录 v1.0.0 的交付快照，后续构建的测试证据见《[v1.1.1 验收记录](验收记录_v1.1.1.md)》。
+
+[小组仓库](https://github.com/Prisdvl/Afterglow) · [v1.1.1 发布附件](https://github.com/Prisdvl/Afterglow/releases/tag/v1.1.1)

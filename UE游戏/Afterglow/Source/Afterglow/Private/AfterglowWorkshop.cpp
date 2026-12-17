@@ -8,9 +8,12 @@
 #include "Components/LightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformFileManager.h"
@@ -18,6 +21,7 @@
 #include "Kismet/KismetMathLibrary.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -45,12 +49,8 @@ namespace
         TEXT("00:18 / Ada: Main power is gone. One pulse left in the reserve."),
         TEXT("00:24 / Ada: Crystal moved to SAMPLES. Route the reserve pulse to the exit.") };
 
-    const TCHAR* const HINTS[3] = {
-        TEXT("Follow the amber cases up to the bench, then climb to SAMPLES."),
-        TEXT("Carry the sample to the violet socket on the bench."),
-        TEXT("Let the beam bounce twice before crossing the crystal.") };
-
     const TCHAR* const SOUND_NAMES[6] = { TEXT("Latch"), TEXT("Mirror"), TEXT("Pulse"), TEXT("Bounce"), TEXT("Crystal"), TEXT("Door") };
+    const TCHAR* const SAVE_SLOT = TEXT("AfterglowProgress");
 
     const TCHAR* const TV_LABELS[4] = { TEXT("CrabTV1"), TEXT("CrabTV2"), TEXT("CrabTV3"), TEXT("CrabTV4") };
 
@@ -78,17 +78,33 @@ namespace
         }
         return false;
     }
+
+    // "Socket" is index 0, "Socket1" is index 1, and so on. Returns -1 for malformed suffixes.
+    int32 ParseTargetIndex(const FString& Name, const TCHAR* Prefix, int32 Default)
+    {
+        if (Name == Prefix) { return Default; }
+        const int32 PrefixLength = FCString::Strlen(Prefix);
+        if (!Name.StartsWith(Prefix) || Name.Len() <= PrefixLength) { return -1; }
+        const FString Tail = Name.RightChop(PrefixLength);
+        return Tail.IsNumeric() ? FCString::Atoi(*Tail) : -1;
+    }
 }
 
 AAfterglowWorkshop::AAfterglowWorkshop()
 {
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.bStartWithTickEnabled = true;
+    PrimaryActorTick.bTickEvenWhenPaused = true;
     PrimaryActorTick.TickGroup = TG_PrePhysics;
 }
 
 void AAfterglowWorkshop::EndPlay(const EEndPlayReason::Type Reason)
 {
+    CloseMenu();
+    if (World)
+    {
+        UGameplayStatics::SetGamePaused(World, false);
+    }
     if (StoryWidget)
     {
         StoryWidget->RemoveFromParent();
@@ -146,6 +162,42 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
 
     BuildActorMap();
 
+    const FString MapName = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
+    const int32 MappedLevel = LevelFromMap(MapName);
+    LevelNumber = MappedLevel > 0 ? MappedLevel : 1;
+    Level = Afterglow::GetLevel(LevelNumber);
+
+    // Matrices copied from the first lab contain six mirror / two socket / two receiver slots.
+    // Hide the slots this level does not use so they cannot render or become colliders.
+    auto HideUnused = [this](const FString& Label)
+    {
+        if (AActor* Actor = GetActorByLabel(Label)) { Actor->SetActorHiddenInGame(true); }
+    };
+    for (int32 Index = Level.Mirrors.Num(); Index < 6; ++Index)
+    {
+        const FString Mirror = MirrorLabel(Index);
+        HideUnused(Mirror);
+        HideUnused(Mirror + TEXT("Base"));
+        HideUnused(Mirror + TEXT("Stripe"));
+        HideUnused(Mirror + TEXT("Number"));
+    }
+    for (int32 Index = Level.Sockets.Num(); Index < 2; ++Index)
+    {
+        HideUnused(SocketBaseLabel(Index));
+        HideUnused(SocketRingLabel(Index));
+        HideUnused(Index == 0 ? TEXT("SocketCenter") : FString::Printf(TEXT("Socket%dCenter"), Index));
+        HideUnused(InstalledCrystalLabel(Index));
+    }
+    for (int32 Index = Level.Receivers.Num(); Index < 2; ++Index)
+    {
+        HideUnused(Index == 0 ? TEXT("ReceiverUnit") : FString::Printf(TEXT("ReceiverUnit%d"), Index));
+        HideUnused(ReceiverLensLabel(Index));
+    }
+    for (int32 Index = Level.CrystalPickups.Num(); Index < 2; ++Index)
+    {
+        if (Index > 0) { HideUnused(LooseCrystalLabel(Index)); }
+    }
+
     PC->ConsoleCommand(TEXT("r.SetNearClipPlane 1"));
 
     if (UMaterialInterface* HudMaterial = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/EngineMaterials/UnlitText.UnlitText")))
@@ -194,6 +246,8 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
         const FString& Label = Pair.Key;
         AActor* Actor = Pair.Value;
         if (!Actor) { continue; }
+        if (Label.StartsWith(TEXT("ReceiverUnit")) && ParseTargetIndex(Label, TEXT("ReceiverUnit"), 0) >= Level.Receivers.Num()) { continue; }
+        if (Label.StartsWith(TEXT("ReceiverLens")) && ParseTargetIndex(Label, TEXT("ReceiverLens"), 0) >= Level.Receivers.Num()) { continue; }
         if (!StartsWithAny(Label, FIXTURE_PREFIXES, UE_ARRAY_COUNT(FIXTURE_PREFIXES))) { continue; }
         if (Actor->ActorHasTag(FName(RETIRED_DRESSING_TAG))) { continue; }
         FString Group = Label;
@@ -234,11 +288,19 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
         }
     };
     AddGroup(TEXT("Emitter"), { TEXT("EmitterBody"), TEXT("EmitterLens") });
-    AddGroup(TEXT("Socket"), { TEXT("SocketBase"), TEXT("SocketRing") });
-    for (int32 Index = 0; Index < 4; ++Index)
+    for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
     {
-        const FString Group = FString::Printf(TEXT("Mirror%d"), Index);
-        AddGroup(Group, { *FString::Printf(TEXT("Mirror%d"), Index), *FString::Printf(TEXT("Mirror%dBase"), Index), *FString::Printf(TEXT("Mirror%dStripe"), Index) });
+        const FString Group = Index == 0 ? TEXT("Socket") : FString::Printf(TEXT("Socket%d"), Index);
+        const FString BaseLabel = SocketBaseLabel(Index);
+        const FString RingLabel = SocketRingLabel(Index);
+        AddGroup(Group, { *BaseLabel, *RingLabel });
+    }
+    for (int32 Index = 0; Index < Level.Mirrors.Num(); ++Index)
+    {
+        const FString Group = MirrorLabel(Index);
+        const FString BaseLabel = Group + TEXT("Base");
+        const FString StripeLabel = Group + TEXT("Stripe");
+        AddGroup(Group, { *Group, *BaseLabel, *StripeLabel });
     }
     for (const FNamedPoint& Box : BOXES)
     {
@@ -267,7 +329,8 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
             Cable.Add(Lamp);
         }
     }
-    LookIndex = DEFAULT_LOOK;
+    LoadProgress();
+    LookIndex = FMath::Clamp(SaveData ? SaveData->LookIndex : DEFAULT_LOOK, 0, 7);
 
     LotteryPtr.Reset();
     if (Actors.Contains(TEXT("LotteryInteriorLight")))
@@ -282,7 +345,7 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
     }
     bHasPump = Actors.Contains(TEXT("DoorBenchPumpBase"));
     PumpPair = TPair<FVector, FVector>(PUMP_CENTER, PUMP_LANDING);
-    Waves = FCrabWaves::FromScene(this, Actors, bHasPump);
+    Waves = FCrabWaves::FromScene(this, Actors, bHasPump, Level.CrabSpawnPorts);
 
     bHasWeaponFx = false;
     bHasProjectiles = false;
@@ -302,8 +365,7 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
     }
 
     Story.Reset();
-    const FString MapName = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
-    if (MapName.EndsWith(TEXT("AfterglowNightWatchExterior")))
+    if (MappedLevel > 0)
     {
         Story = FMonologue::Create(this, PC);
         if (!Story.IsValid())
@@ -327,17 +389,41 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
     PreviousKeys.Reset();
     bInitialized = true;
     ResetSession();
-    UE_LOG(LogTemp, Display, TEXT("AFTERGLOW_CPP_READY actors=%d fixtures=%d segments=%d cable=%d"), Actors.Num(), Fixtures.Num(), Segments.Num(), Cable.Num());
+
+    bSelfTestMode = FParse::Param(FCommandLine::Get(), TEXT("AfterglowSelfTest"));
+    bool bShowMenu = false;
+    int32 FlowLevel = 1;
+    const bool bHasFlow = ConsumeFlow(bShowMenu, FlowLevel);
+    if (!bSelfTestMode)
+    {
+        if (bShowMenu || !bHasFlow)
+        {
+            ShowMainMenu();
+        }
+        else
+        {
+            RecordLevelStarted(LevelNumber);
+            SetGameInput(true);
+        }
+    }
+    UE_LOG(LogTemp, Display, TEXT("AFTERGLOW_CPP_READY level=%d actors=%d fixtures=%d segments=%d cable=%d"), LevelNumber, Actors.Num(), Fixtures.Num(), Segments.Num(), Cable.Num());
 }
 
 void AAfterglowWorkshop::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if (!bInitialized || !PC) { return; }
+    if (PendingMenuAction)
+    {
+        TFunction<void()> Action = MoveTemp(PendingMenuAction);
+        PendingMenuAction.Reset();
+        Action();
+        return;
+    }
     FAfterglowInputState In;
     const FKey TrackedKeys[] = {
         EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::E, EKeys::R, EKeys::H, EKeys::SpaceBar,
-        EKeys::LeftBracket, EKeys::RightBracket, EKeys::LeftMouseButton };
+        EKeys::LeftBracket, EKeys::RightBracket, EKeys::LeftMouseButton, EKeys::Escape };
     for (const FKey& Key : TrackedKeys)
     {
         if (PC->IsInputKeyDown(Key) || PC->WasInputKeyJustPressed(Key))
@@ -353,13 +439,13 @@ void AAfterglowWorkshop::Tick(float DeltaSeconds)
 
 void AAfterglowWorkshop::GameTick(float DeltaSeconds, const FAfterglowInputState& In)
 {
-    if (!bInitialized) { return; }
+    if (!bInitialized || bMenuOpen) { return; }
     StepTick(DeltaSeconds, In.Down, In.Pressed, In.Mouse);
 }
 
 void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSet<FKey>& PressedInput, FVector2D MouseDelta)
 {
-    if (!bInitialized || !World || !PC) { return; }
+    if (!bInitialized || !World || !PC || bMenuOpen) { return; }
     const double dt = FMath::Min(InDt, .08);
     const TSet<FKey> pressed = [&]()
     {
@@ -374,6 +460,12 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
 
     auto IsDown = [&](const FKey& Key) { return Held.Contains(Key); };
     auto IsNew = [&](const FKey& Key) { return pressed.Contains(Key); };
+
+    if (!bSelfTestMode && IsNew(EKeys::Escape) && !bWon)
+    {
+        ShowPauseMenu();
+        return;
+    }
 
     bool bShot = false;
     bool bWavesAdvanced = false;
@@ -390,12 +482,11 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
     }
     else if (!bWon && Health > 0)
     {
+        LevelTime += dt;
         const int32 LookChange = (IsNew(EKeys::RightBracket) ? 1 : 0) - (IsNew(EKeys::LeftBracket) ? 1 : 0);
         if (LookChange != 0)
         {
-            LookIndex = FMath::Min(int32(UE_ARRAY_COUNT(LOOK_STEPS)) - 1, FMath::Max(0, LookIndex + LookChange));
-            const int32 Percent = FMath::RoundToInt(100. * LOOK_STEPS[LookIndex] / LOOK_STEPS[DEFAULT_LOOK]);
-            Notify(FString::Printf(TEXT("Mouse sensitivity %d%%   /   [ slower   ] faster"), Percent));
+            SetLookIndex(LookIndex + LookChange, true);
         }
         const double Look = LOOK_STEPS[LookIndex];
         Yaw = NormalizeAngle(Yaw + MouseDelta.X * Look);
@@ -466,7 +557,11 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
                 }
                 if (IsNew(EKeys::H))
                 {
-                    Notify(HINTS[bInstalled ? 2 : bCarried ? 1 : 0]);
+                    const int32 HintIndex = bInstalled ? 2 : (bCarried || InstalledCrystalCount() > 0) ? 1 : 0;
+                    if (Level.Hints.IsValidIndex(HintIndex))
+                    {
+                        Notify(Level.Hints[HintIndex]);
+                    }
                 }
             }
         }
@@ -514,6 +609,10 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
     {
         Story->Update(dt);
     }
+    if (bWon && !bSelfTestMode && !bResultsShown)
+    {
+        WinTime += dt;
+    }
     NoteTime -= dt;
 
     FVector Eye, Forward, Up;
@@ -548,6 +647,11 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         TargetName = Target(Eye, Forward, Solids());
     }
     DrawOverlay(Eye, Forward, Up, TargetName);
+
+    if (bWon && !bSelfTestMode && !bResultsShown && WinTime >= .8 && (!Story.IsValid() || Story->IsIdle()))
+    {
+        ShowResultsMenu();
+    }
 }
 
 // ====================================================================== session helpers
@@ -568,15 +672,27 @@ void AAfterglowWorkshop::ResetSession()
 {
     if (Story.IsValid())
     {
+        for (const FLevelStoryBeat& Beat : Level.StoryOverrides)
+        {
+            Story->SetLine(Beat.Beat, Beat.Text, Beat.Duration);
+        }
         Story->Reset();
     }
     Motion = FMotion();
-    Yaw = START_YAW;
-    Pitch = START_PITCH;
-    for (int32 Index = 0; Index < 4; ++Index)
-    {
-        Orientation[Index] = INITIAL[Index];
-    }
+    Motion.Position = Level.Spawn;
+    Yaw = Level.StartYaw;
+    Pitch = Level.StartPitch;
+    Orientation = Level.Initial;
+    Orientation.SetNum(Level.Mirrors.Num());
+    ReceiverPowered.Init(false, Level.Receivers.Num());
+    CrystalInstalled.Init(false, Level.Sockets.Num());
+    CarriedCrystal = -1;
+    LevelTime = 0.;
+    WinTime = 0.;
+    ResultsDelay = 0.;
+    bResultsShown = false;
+    LastRank.Reset();
+    LastEnergy = 0;
     OpenBoxes.Reset();
     Stagger = 0.;
     Health = MAX_HEALTH;
@@ -603,11 +719,16 @@ void AAfterglowWorkshop::ResetSession()
     {
         ApplyMaterial(Lamp, Rest);
     }
-    Note = TEXT("WASD move  |  Mouse aim  |  SPACE jump  |  E interact");
+    Note = TEXT("WASD move  |  Mouse aim  |  SPACE jump  |  E interact  |  Esc menu");
     NoteTime = 12.;
-    for (const TCHAR* Label : { TEXT("HiddenCrystal"), TEXT("InstalledCrystal") })
+    for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
     {
-        if (AActor* Actor = GetActorByLabel(Label)) { Actor->SetActorHiddenInGame(true); }
+        if (AActor* Actor = GetActorByLabel(InstalledCrystalLabel(Index))) { Actor->SetActorHiddenInGame(true); }
+    }
+    if (AActor* Actor = GetActorByLabel(TEXT("HiddenCrystal"))) { Actor->SetActorHiddenInGame(true); }
+    for (int32 Index = 1; Index < Level.Sockets.Num(); ++Index)
+    {
+        if (AActor* Actor = GetActorByLabel(LooseCrystalLabel(Index))) { Actor->SetActorHiddenInGame(false); }
     }
     for (const FNamedPoint& Box : BOXES)
     {
@@ -627,7 +748,7 @@ void AAfterglowWorkshop::ResetSession()
             SetLidCollider(TEXT("SampleBox"), FixtureBounds(LotteryPtr->Cap, TEXT("SampleBox")));
         }
     }
-    for (int32 Index = 0; Index < 4; ++Index)
+    for (int32 Index = 0; Index < Level.Mirrors.Num(); ++Index)
     {
         UpdateMirror(Index);
     }
@@ -637,7 +758,7 @@ void AAfterglowWorkshop::ResetSession()
 
 TArray<FSeg> AAfterglowWorkshop::Solids() const
 {
-    TArray<FSeg> Result = Colliders(DoorLift, bNightWatch, bLiving, bExpandedRoom);
+    TArray<FSeg> Result = Colliders(DoorLift, bNightWatch, bLiving, bExpandedRoom, Level.DoorCenter, Level.DoorSize);
     if (bHasLotteryCasing)
     {
         const FString LotteryName(TEXT("SampleBox"));
@@ -659,7 +780,7 @@ void AAfterglowWorkshop::ClearBeam()
     {
         if (Segment) { Segment->SetActorHiddenInGame(true); }
     }
-    DisplayEnergy(4);
+    DisplayEnergy(Level.InitialEnergy);
 }
 
 void AAfterglowWorkshop::DisplayEnergy(int32 Amount)
@@ -674,6 +795,7 @@ void AAfterglowWorkshop::DisplayEnergy(int32 Amount)
 
 void AAfterglowWorkshop::UpdateMirror(int32 Index)
 {
+    if (!Orientation.IsValidIndex(Index)) { return; }
     const FRotator Rotation(0., 45. + 90. * Orientation[Index], 0.);
     for (const TCHAR* Suffix : { TEXT(""), TEXT("Stripe") })
     {
@@ -687,14 +809,26 @@ void AAfterglowWorkshop::UpdateMirror(int32 Index)
 void AAfterglowWorkshop::SetSignal(UMaterialInterface* Material)
 {
     ApplyMaterial(GetActorByLabel(TEXT("DoorIndicator")), Material);
-    ApplyMaterial(GetActorByLabel(TEXT("ReceiverLens")), Material);
+    UpdateReceiverSignals();
+}
+
+void AAfterglowWorkshop::UpdateReceiverSignals()
+{
+    for (int32 Index = 0; Index < Level.Receivers.Num(); ++Index)
+    {
+        if (AActor* Lens = GetActorByLabel(ReceiverLensLabel(Index)))
+        {
+            const bool bOnline = ReceiverPowered.IsValidIndex(Index) && ReceiverPowered[Index];
+            ApplyMaterial(Lens, bOnline ? LensMint : LensAmber);
+        }
+    }
 }
 
 void AAfterglowWorkshop::UpdateDoor()
 {
     if (AActor* Door = GetActorByLabel(TEXT("WorkshopDoor")))
     {
-        Door->SetActorLocation(FVector(DOOR_CENTER.X, DOOR_CENTER.Y, DOOR_CENTER.Z + DoorLift), false, nullptr, ETeleportType::None);
+        Door->SetActorLocation(Level.DoorCenter + FVector(0., 0., DoorLift), false, nullptr, ETeleportType::None);
     }
 }
 
@@ -755,24 +889,30 @@ bool AAfterglowWorkshop::FinishAtExit(const FVector& PreviousPos)
 {
     const FVector Before = PreviousPos;
     const FVector Pos = Motion.Position;
-    if (!bUnlocked || !(Before.X < EXIT_THRESHOLD && EXIT_THRESHOLD <= Pos.X))
+    const double ExitX = Level.DoorCenter.X - Level.DoorSize.X / 2.;
+    if (!bUnlocked || !(Before.X < ExitX && ExitX <= Pos.X))
     {
         return false;
     }
-    const double Fraction = (EXIT_THRESHOLD - Before.X) / (Pos.X - Before.X);
+    const double Fraction = (ExitX - Before.X) / (Pos.X - Before.X);
     const double Y = Before.Y + Fraction * (Pos.Y - Before.Y);
     const double Z = Before.Z + Fraction * (Pos.Z - Before.Z);
-    if (!(24. < Y && Y < 96. && 0. <= Z && Z < DOOR_SIZE.Z))
+    if (!(FMath::Abs(Y - Level.DoorCenter.Y) < Level.DoorSize.Y / 2. - 3. &&
+          Z >= Level.DoorCenter.Z - Level.DoorSize.Z / 2. && Z < Level.DoorCenter.Z + Level.DoorSize.Z / 2.))
     {
         return false;
     }
-    Motion.Position = FVector(EXIT_THRESHOLD, Y, Z);
+    Motion.Position = FVector(ExitX, Y, Z);
     Motion.VerticalSpeed = 0.;
     bWon = true;
     if (Story.IsValid())
     {
-        Story->Conclude();
+        Story->Conclude(Level.ExitBeat);
     }
+    RecordLevelComplete();
+    LastRank = MakeRank(Level, LevelTime);
+    LastEnergy = Energy;
+    WinTime = 0.;
     Notify(TEXT("You reached the service corridor."));
     return true;
 }
@@ -780,12 +920,16 @@ bool AAfterglowWorkshop::FinishAtExit(const FVector& PreviousPos)
 FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, const TArray<FSeg>& SolidList)
 {
     TMap<FString, FVector> Targets;
-    for (int32 Index = 0; Index < 4; ++Index)
+    for (int32 Index = 0; Index < Level.Mirrors.Num(); ++Index)
     {
-        Targets.Add(FString::Printf(TEXT("Mirror%d"), Index), BenchPoint(MIRRORS[Index]));
+        Targets.Add(MirrorLabel(Index), BenchPoint(Level.Mirrors[Index]));
     }
-    Targets.Add(TEXT("Emitter"), BenchPoint(SOURCE));
-    Targets.Add(TEXT("Socket"), BenchPoint(CRYSTAL));
+    Targets.Add(TEXT("Emitter"), BenchPoint(Level.Source));
+    for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
+    {
+        const FString Label = Index == 0 ? TEXT("Socket") : FString::Printf(TEXT("Socket%d"), Index);
+        Targets.Add(Label, BenchPoint(Level.Sockets[Index]));
+    }
     for (const FNamedPoint& Box : BOXES)
     {
         const FString Name(Box.Name);
@@ -803,9 +947,18 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
             Targets.Add(TEXT("LotteryOffer"), FVector(-58., 186., 191.));
         }
     }
-    else if (OpenBoxes.Contains(TEXT("SampleBox")) && !(bCarried || bInstalled))
+    else if (OpenBoxes.Contains(TEXT("SampleBox")) && !bCarried && Level.CrystalPickups.Num() > 0
+             && !(CrystalInstalled.IsValidIndex(0) && CrystalInstalled[0]))
     {
-        Targets.Add(TEXT("Crystal"), PICKUP);
+        Targets.Add(TEXT("Crystal"), Level.CrystalPickups[0]);
+    }
+    if (!bCarried)
+    {
+        for (int32 Index = 1; Index < Level.CrystalPickups.Num(); ++Index)
+        {
+            if (CrystalInstalled.IsValidIndex(Index) && CrystalInstalled[Index]) { continue; }
+            Targets.Add(FString::Printf(TEXT("Crystal%d"), Index), Level.CrystalPickups[Index]);
+        }
     }
 
     FString Result;
@@ -836,16 +989,21 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
     return Result;
 }
 
-void AAfterglowWorkshop::PickUpCrystal()
+void AAfterglowWorkshop::PickUpCrystal(int32 Index)
 {
-    PlaySound(TEXT("Crystal"), LotteryPtr.IsValid() ? FVector(-58., 186., 191.) : PICKUP);
+    if (bCarried || CarriedCrystal != -1 || !Level.CrystalPickups.IsValidIndex(Index)) { return; }
+    if (CrystalInstalled.IsValidIndex(Index) && CrystalInstalled[Index]) { return; }
+    const FVector PickupPos = Level.CrystalPickups[Index] + FVector(0., 0., 9.);
+    PlaySound(TEXT("Crystal"), PickupPos);
     bCarried = true;
+    CarriedCrystal = Index;
     StoryBeat(TEXT("crystal"));
-    if (AActor* Hidden = GetActorByLabel(TEXT("HiddenCrystal")))
+    const FString HiddenLabel = Index == 0 ? TEXT("HiddenCrystal") : LooseCrystalLabel(Index);
+    if (AActor* Hidden = GetActorByLabel(HiddenLabel))
     {
         Hidden->SetActorHiddenInGame(true);
     }
-    Notify(TEXT("Crystal acquired. Bring it to the violet socket."));
+    Notify(FString::Printf(TEXT("Crystal %d acquired. Bring it to socket %d."), Index + 1, Index + 1));
 }
 
 void AAfterglowWorkshop::Interact(const FString& TargetName)
@@ -872,9 +1030,10 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
     else if (LotteryPtr.IsValid() && TargetName == TEXT("LotteryOffer"))
     {
         const FString Reward = LotteryPtr->Collect();
-        if (Reward == TEXT("Crystal") && !(bCarried || bInstalled))
+        if (Reward == TEXT("Crystal") && !bCarried
+            && !(CrystalInstalled.IsValidIndex(0) && CrystalInstalled[0]))
         {
-            PickUpCrystal();
+            PickUpCrystal(0);
         }
         else if (LotteryPtr->Held.Contains(Reward))
         {
@@ -924,28 +1083,54 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
             Notify(TEXT("Empty transport case. Its sample went to the upper shelf."));
         }
     }
-    else if (TargetName == TEXT("Crystal"))
+    else if (TargetName.StartsWith(TEXT("Crystal")))
     {
-        PickUpCrystal();
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Crystal"), 0);
+        if (Index >= 0 && Index < Level.CrystalPickups.Num())
+        {
+            PickUpCrystal(Index);
+        }
     }
-    else if (TargetName == TEXT("Socket"))
+    else if (TargetName.StartsWith(TEXT("Socket")))
     {
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Socket"), 0);
+        if (Index < 0 || Index >= Level.Sockets.Num()) { return; }
         if (bCarried)
         {
-            PlaySound(TEXT("Crystal"), BenchPoint(CRYSTAL));
+            if (CarriedCrystal != Index)
+            {
+                Notify(FString::Printf(TEXT("Crystal %d fits socket %d, not socket %d."),
+                                       CarriedCrystal + 1, CarriedCrystal + 1, Index + 1));
+                return;
+            }
+            PlaySound(TEXT("Crystal"), BenchPoint(Level.Sockets[Index]));
             bCarried = false;
-            bInstalled = true;
-            if (AActor* Installed = GetActorByLabel(TEXT("InstalledCrystal")))
+            CarriedCrystal = -1;
+            CrystalInstalled[Index] = true;
+            bInstalled = AllCrystalsInstalled();
+            if (AActor* Installed = GetActorByLabel(InstalledCrystalLabel(Index)))
             {
                 Installed->SetActorHiddenInGame(false);
             }
             ClearBeam();
             StoryBeat(TEXT("socket"));
-            Notify(TEXT("Crystal installed. Aim the mirrors, then fire from the emitter."));
+            if (bInstalled)
+            {
+                Notify(TEXT("Crystal installed. Aim the mirrors, then fire from the emitter."));
+            }
+            else
+            {
+                Notify(FString::Printf(TEXT("Crystal %d installed / %d of %d sockets online. Find the other sample."),
+                                       Index + 1, InstalledCrystalCount(), Level.Sockets.Num()));
+            }
+        }
+        else if (CrystalInstalled.IsValidIndex(Index) && CrystalInstalled[Index])
+        {
+            Notify(FString::Printf(TEXT("Crystal online  /  +%d energy once per shot"), Level.CrystalGain));
         }
         else
         {
-            Notify(bInstalled ? TEXT("Crystal online  /  +2 energy once per shot") : TEXT("Empty socket. Find the sample."));
+            Notify(TEXT("Empty socket. Find the sample."));
         }
     }
     else if (TargetName.StartsWith(TEXT("Mirror")))
@@ -955,18 +1140,24 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
             Notify(TEXT("Install the crystal before calibrating the mirrors."));
             return;
         }
-        const int32 Index = TargetName.Right(1).IsNumeric() ? FCString::Atoi(*TargetName.Right(1)) : 0;
-        if (Index < 0 || Index > 3) { return; }
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Mirror"), 0);
+        if (Index < 0 || Index >= Level.Mirrors.Num()) { return; }
         Orientation[Index] ^= 1;
         UpdateMirror(Index);
         ClearBeam();
-        PlaySound(TEXT("Mirror"), BenchPoint(MIRRORS[Index]));
+        PlaySound(TEXT("Mirror"), BenchPoint(Level.Mirrors[Index]));
         Notify(FString::Printf(TEXT("Mirror %d rotated."), Index + 1));
     }
     else if (TargetName == TEXT("Emitter"))
     {
         ClearBeam();
-        const FTraceResult Result = Trace(Orientation, bInstalled);
+        TArray<bool> Enabled;
+        Enabled.Init(false, Level.Sockets.Num());
+        for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
+        {
+            Enabled[Index] = CrystalInstalled.IsValidIndex(Index) && CrystalInstalled[Index];
+        }
+        const FTraceResult Result = TraceLevel(Level, Orientation, Enabled);
         Path = Result.Segments;
         Events = Result.Events;
         bPathSuccess = Result.bSuccess;
@@ -976,7 +1167,7 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
             ApplyMaterial(Segments[Index], Path[Index].Energy >= 3 ? Mint : Amber);
         }
         ShotTime = 0.;
-        PlaySound(TEXT("Pulse"), BenchPoint(SOURCE));
+        PlaySound(TEXT("Pulse"), BenchPoint(Level.Source));
     }
     else if (TargetName == TEXT("ShiftLog"))
     {
@@ -1035,11 +1226,37 @@ void AAfterglowWorkshop::ShowBeam(double dt)
     if (Processed < Path.Num() && Complete == Path.Num() && Events.Num() > 0)
     {
         const FBeamEvent& EndEvent = Events.Last();
-        if (bPathSuccess)
+        if (bPathSuccess && EndEvent.Type == EBeamEvent::Receiver)
+        {
+            const int32 ReceiverIndex = EndEvent.Index;
+            if (ReceiverPowered.IsValidIndex(ReceiverIndex))
+            {
+                const bool bWasOnline = ReceiverPowered[ReceiverIndex];
+                ReceiverPowered[ReceiverIndex] = true;
+                UpdateReceiverSignals();
+                if (AllReceiversPowered())
+                {
+                    if (!bUnlocked)
+                    {
+                        PlaySound(TEXT("Door"), Level.DoorCenter);
+                    }
+                    bUnlocked = true;
+                    SetSignal(LensMint);
+                    Notify(FString::Printf(TEXT("All receivers powered  /  %d energy. The service exit is open."), EndEvent.Energy));
+                }
+                else
+                {
+                    Notify(FString::Printf(TEXT("%s  /  %d energy. %d of %d receivers online."),
+                                           bWasOnline ? TEXT("Receiver already online") : TEXT("Receiver powered"),
+                                           EndEvent.Energy, NumReceiversPowered(), Level.Receivers.Num()));
+                }
+            }
+        }
+        else if (bPathSuccess)
         {
             if (!bUnlocked)
             {
-                PlaySound(TEXT("Door"), DOOR_CENTER);
+                PlaySound(TEXT("Door"), Level.DoorCenter);
             }
             bUnlocked = true;
             SetSignal(LensMint);
@@ -1047,7 +1264,7 @@ void AAfterglowWorkshop::ShowBeam(double dt)
         }
         else if (EndEvent.Type == EBeamEvent::Receiver)
         {
-            Notify(FString::Printf(TEXT("Receiver reached  /  %d energy. It needs 2."), EndEvent.Energy));
+            Notify(FString::Printf(TEXT("Receiver reached  /  %d energy. It needs %d."), EndEvent.Energy, Level.ReceiverNeed));
         }
         else if (EndEvent.Energy <= 0)
         {
@@ -1097,7 +1314,7 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (bWon)
     {
-        Objective = TEXT("LAB 01 COMPLETE   /   R RESTART");
+        Objective = FString::Printf(TEXT("%s COMPLETE   /   R RESTART"), *Level.HudTitle.ToUpper());
     }
     else if (bUnlocked)
     {
@@ -1105,11 +1322,24 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (bInstalled)
     {
-        Objective = TEXT("CRYSTAL ONLINE   /   POWER THE DOOR RECEIVER");
+        if (Level.Receivers.Num() > 1)
+        {
+            Objective = FString::Printf(TEXT("POWER ALL RECEIVERS   /   %d/%d ONLINE"),
+                                        NumReceiversPowered(), Level.Receivers.Num());
+        }
+        else
+        {
+            Objective = TEXT("CRYSTAL ONLINE   /   POWER THE DOOR RECEIVER");
+        }
     }
     else if (bCarried)
     {
-        Objective = TEXT("CARRYING CRYSTAL   /   RETURN TO THE VIOLET SOCKET");
+        Objective = FString::Printf(TEXT("CARRYING CRYSTAL %d   /   RETURN TO SOCKET %d"),
+                                    CarriedCrystal + 1, CarriedCrystal + 1);
+    }
+    else if (InstalledCrystalCount() > 0)
+    {
+        Objective = TEXT("FIND THE REMAINING CRYSTAL");
     }
     else
     {
@@ -1117,7 +1347,7 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     if (Path.Num() > 0 && !(bUnlocked || bWon))
     {
-        Objective += FString::Printf(TEXT("   /   PULSE %d/4"), Energy);
+        Objective += FString::Printf(TEXT("   /   PULSE %d/%d"), Energy, Level.MaxEnergy);
     }
 
     FString Action;
@@ -1143,12 +1373,13 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (TargetName.StartsWith(TEXT("Mirror")))
     {
-        const int32 Index = TargetName.Right(1).IsNumeric() ? FCString::Atoi(*TargetName.Right(1)) : 0;
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Mirror"), 0);
         Action = FString::Printf(TEXT("E  ROTATE MIRROR %d"), Index + 1);
     }
-    else if (TargetName == TEXT("Crystal"))
+    else if (TargetName.StartsWith(TEXT("Crystal")))
     {
-        Action = TEXT("E  TAKE CRYSTAL");
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Crystal"), 0);
+        Action = FString::Printf(TEXT("E  TAKE CRYSTAL %d"), Index + 1);
     }
     else if (TargetName == TEXT("Emitter"))
     {
@@ -1158,12 +1389,24 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     {
         Action = TEXT("E  READ SHIFT LOG");
     }
-    else if (TargetName == TEXT("Socket"))
+    else if (TargetName.StartsWith(TEXT("Socket")))
     {
-        Action = bCarried ? TEXT("E  INSTALL CRYSTAL") : TEXT("E  INSPECT SOCKET");
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Socket"), 0);
+        if (bCarried && CarriedCrystal == Index)
+        {
+            Action = FString::Printf(TEXT("E  INSTALL CRYSTAL %d"), Index + 1);
+        }
+        else if (bCarried)
+        {
+            Action = FString::Printf(TEXT("E  INSPECT SOCKET %d  (NEEDS CRYSTAL %d)"), Index + 1, Index + 1);
+        }
+        else
+        {
+            Action = FString::Printf(TEXT("E  INSPECT SOCKET %d"), Index + 1);
+        }
     }
 
-    const FString NoteText = NoteTime > 0. ? Note : FString(TEXT("H hint  /  R restart  /  [ ] look speed"));
+    const FString NoteText = NoteTime > 0. ? Note : FString(TEXT("H hint  /  R restart  /  [ ] look speed  /  Esc menu"));
     FString Prompt = Action;
     if (!NoteText.IsEmpty())
     {
@@ -1213,9 +1456,446 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
 }
 
+// ====================================================================== campaign flow, menus and persistence
+void AAfterglowWorkshop::LoadProgress()
+{
+    if (SaveData)
+    {
+        return;
+    }
+    if (UGameplayStatics::DoesSaveGameExist(SAVE_SLOT, 0))
+    {
+        SaveData = Cast<UAfterglowSaveGame>(UGameplayStatics::LoadGameFromSlot(SAVE_SLOT, 0));
+    }
+    if (!SaveData)
+    {
+        SaveData = Cast<UAfterglowSaveGame>(UGameplayStatics::CreateSaveGameObject(UAfterglowSaveGame::StaticClass()));
+    }
+    EnsureProgressArrays();
+}
+
+void AAfterglowWorkshop::EnsureProgressArrays()
+{
+    if (!SaveData)
+    {
+        return;
+    }
+    const int32 Count = NumLevels();
+    if (SaveData->BestTimes.Num() < Count) { SaveData->BestTimes.SetNum(Count); }
+    if (SaveData->BestRanks.Num() < Count) { SaveData->BestRanks.SetNum(Count); }
+    if (SaveData->Completed.Num() < Count) { SaveData->Completed.SetNum(Count); }
+    while (SaveData->BestRanks.Num() > Count) { SaveData->BestRanks.Pop(); }
+    if (SaveData->BestTimes.Num() > Count) { SaveData->BestTimes.SetNum(Count); }
+    if (SaveData->Completed.Num() > Count) { SaveData->Completed.SetNum(Count); }
+    SaveData->UnlockedLevel = FMath::Clamp(SaveData->UnlockedLevel, 1, Count);
+    SaveData->CurrentLevel = FMath::Clamp(SaveData->CurrentLevel, 1, Count);
+    SaveData->LookIndex = FMath::Clamp(SaveData->LookIndex, 0, 7);
+}
+
+void AAfterglowWorkshop::SaveProgress()
+{
+    if (!SaveData || bSelfTestMode)
+    {
+        return;
+    }
+    UGameplayStatics::SaveGameToSlot(SaveData, SAVE_SLOT, 0);
+}
+
+void AAfterglowWorkshop::RecordLevelStarted(int32 InLevel)
+{
+    if (bSelfTestMode)
+    {
+        return;
+    }
+    LoadProgress();
+    if (!SaveData)
+    {
+        return;
+    }
+    SaveData->bHasProgress = true;
+    SaveData->CurrentLevel = FMath::Clamp(InLevel, 1, NumLevels());
+    SaveData->UnlockedLevel = FMath::Max(SaveData->UnlockedLevel, SaveData->CurrentLevel);
+    SaveData->LookIndex = FMath::Clamp(LookIndex, 0, 7);
+    SaveProgress();
+}
+
+void AAfterglowWorkshop::RecordLevelComplete()
+{
+    if (bSelfTestMode)
+    {
+        return;
+    }
+    LoadProgress();
+    if (!SaveData)
+    {
+        return;
+    }
+    const int32 Index = LevelNumber - 1;
+    if (!SaveData->Completed.IsValidIndex(Index))
+    {
+        return;
+    }
+    SaveData->bHasProgress = true;
+    SaveData->Completed[Index] = true;
+    const float RecordTime = static_cast<float>(FMath::Max(0., LevelTime));
+    if (SaveData->BestTimes[Index] <= 0.f || RecordTime < SaveData->BestTimes[Index])
+    {
+        SaveData->BestTimes[Index] = RecordTime;
+        SaveData->BestRanks[Index] = MakeRank(Level, LevelTime);
+    }
+    const int32 Next = FMath::Min(LevelNumber + 1, NumLevels());
+    SaveData->UnlockedLevel = FMath::Max(SaveData->UnlockedLevel, Next);
+    SaveData->CurrentLevel = FMath::Max(SaveData->CurrentLevel, Next);
+    SaveData->LookIndex = FMath::Clamp(LookIndex, 0, 7);
+    SaveProgress();
+}
+
+void AAfterglowWorkshop::ShowMainMenu()
+{
+    if (!World || !PC)
+    {
+        return;
+    }
+    LoadProgress();
+    EnsureProgressArrays();
+    CloseMenu();
+
+    FAfterglowMenuModel Model;
+    Model.Type = EAfterglowMenuType::Main;
+    Model.Level = 1;
+    Model.NumLevels = NumLevels();
+    Model.CurrentLevel = SaveData ? SaveData->CurrentLevel : 1;
+    Model.UnlockedLevel = SaveData ? SaveData->UnlockedLevel : 1;
+    Model.bHasProgress = SaveData && SaveData->bHasProgress;
+    if (SaveData)
+    {
+        Model.BestTimes = SaveData->BestTimes;
+        Model.BestRanks = SaveData->BestRanks;
+        Model.Completed = SaveData->Completed;
+    }
+    Model.LookIndex = LookIndex;
+
+    FAfterglowMenuActions Actions;
+    Actions.StartLevel = [this](int32 InLevel) { DeferMenuAction([this, InLevel]() { OpenLevelForLevel(InLevel); }); };
+    Actions.Continue = [this]() { DeferMenuAction([this]() { ContinueGame(); }); };
+    Actions.Quit = [this]() { DeferMenuAction([this]() { QuitGame(); }); };
+    Actions.SetLookIndex = [this](int32 InIndex) { SetLookIndex(InIndex, true); };
+
+    Menu = FAfterglowMenu::Show(PC, Model, MoveTemp(Actions), false);
+    if (!Menu.IsValid())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Afterglow: main menu unavailable"));
+        bMenuOpen = false;
+        return;
+    }
+    bMenuOpen = true;
+    ActiveMenu = EAfterglowMenuType::Main;
+    SetGameInput(false);
+}
+
+void AAfterglowWorkshop::ShowPauseMenu()
+{
+    if (!World || !PC || bMenuOpen || bSelfTestMode)
+    {
+        return;
+    }
+
+    FAfterglowMenuModel Model;
+    Model.Type = EAfterglowMenuType::Pause;
+    Model.Level = LevelNumber;
+    Model.NumLevels = NumLevels();
+    Model.bHasProgress = true;
+    Model.LookIndex = LookIndex;
+
+    FAfterglowMenuActions Actions;
+    Actions.Resume = [this]() { DeferMenuAction([this]() { CloseMenu(); SetGameInput(true); }); };
+    Actions.Restart = [this]() { DeferMenuAction([this]() { RestartLevel(); }); };
+    Actions.MainMenu = [this]() { DeferMenuAction([this]() { ReturnToMainMenu(); }); };
+    Actions.Quit = [this]() { DeferMenuAction([this]() { QuitGame(); }); };
+    Actions.SetLookIndex = [this](int32 InIndex) { SetLookIndex(InIndex, true); };
+
+    Menu = FAfterglowMenu::Show(PC, Model, MoveTemp(Actions), true);
+    if (!Menu.IsValid())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Afterglow: pause menu unavailable"));
+        return;
+    }
+    bMenuOpen = true;
+    ActiveMenu = EAfterglowMenuType::Pause;
+    SetGameInput(false);
+}
+
+void AAfterglowWorkshop::ShowResultsMenu()
+{
+    if (!World || !PC || bMenuOpen || bSelfTestMode)
+    {
+        return;
+    }
+    LoadProgress();
+    EnsureProgressArrays();
+    bResultsShown = true;
+
+    FString FinalLine;
+    if (Level.bFinalLevel)
+    {
+        for (const FLevelStoryBeat& Beat : Level.StoryOverrides)
+        {
+            if (Beat.Beat == Level.ExitBeat)
+            {
+                FinalLine = Beat.Text;
+                break;
+            }
+        }
+    }
+
+    const int32 Minutes = static_cast<int32>(FMath::Max(0., LevelTime)) / 60;
+    const double Remainder = FMath::Max(0., LevelTime) - Minutes * 60.;
+
+    FAfterglowMenuModel Model;
+    Model.Type = EAfterglowMenuType::Results;
+    Model.Level = LevelNumber;
+    Model.NumLevels = NumLevels();
+    Model.CurrentLevel = LevelNumber;
+    Model.UnlockedLevel = SaveData ? SaveData->UnlockedLevel : LevelNumber;
+    Model.bHasProgress = true;
+    Model.TimeText = FString::Printf(TEXT("%02d:%05.2f"), Minutes, Remainder);
+    Model.Rank = LastRank.IsEmpty() ? MakeRank(Level, LevelTime) : LastRank;
+    Model.Energy = LastEnergy;
+    Model.MaxEnergy = Level.MaxEnergy;
+    Model.FinalLine = FinalLine;
+    Model.LookIndex = LookIndex;
+    if (SaveData)
+    {
+        Model.BestTimes = SaveData->BestTimes;
+        Model.BestRanks = SaveData->BestRanks;
+        Model.Completed = SaveData->Completed;
+    }
+
+    FAfterglowMenuActions Actions;
+    Actions.NextLevel = [this]() { DeferMenuAction([this]() { OpenLevelForLevel(FMath::Min(LevelNumber + 1, NumLevels())); }); };
+    Actions.Restart = [this]() { DeferMenuAction([this]() { RestartLevel(); }); };
+    Actions.MainMenu = [this]() { DeferMenuAction([this]() { ReturnToMainMenu(); }); };
+    Actions.Quit = [this]() { DeferMenuAction([this]() { QuitGame(); }); };
+
+    Menu = FAfterglowMenu::Show(PC, Model, MoveTemp(Actions), false);
+    if (!Menu.IsValid())
+    {
+        UE_LOG(LogTemp, Warning, TEXT("Afterglow: results menu unavailable"));
+        bMenuOpen = false;
+        return;
+    }
+    bMenuOpen = true;
+    ActiveMenu = EAfterglowMenuType::Results;
+    SetGameInput(false);
+}
+
+void AAfterglowWorkshop::CloseMenu()
+{
+    if (Menu.IsValid())
+    {
+        Menu->Close();
+        Menu.Reset();
+    }
+    bMenuOpen = false;
+}
+
+void AAfterglowWorkshop::DeferMenuAction(TFunction<void()> Action)
+{
+    PendingMenuAction = MoveTemp(Action);
+}
+
+void AAfterglowWorkshop::SetGameInput(bool bGame)
+{
+    bGameActive = bGame;
+    if (!World || !PC)
+    {
+        return;
+    }
+    if (bGame)
+    {
+        UGameplayStatics::SetGamePaused(World, false);
+        FInputModeGameOnly Mode;
+        Mode.SetConsumeCaptureMouseDown(true);
+        PC->SetInputMode(Mode);
+        PC->SetShowMouseCursor(false);
+    }
+    else
+    {
+        UGameplayStatics::SetGamePaused(World, true);
+        PC->SetShowMouseCursor(true);
+        if (Menu.IsValid() && Menu->GetRoot().IsValid())
+        {
+            FInputModeUIOnly Mode;
+            Mode.SetWidgetToFocus(Menu->GetRoot());
+            Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            PC->SetInputMode(Mode);
+        }
+        else
+        {
+            FInputModeGameAndUI Mode;
+            Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+            Mode.SetHideCursorDuringCapture(false);
+            PC->SetInputMode(Mode);
+        }
+    }
+    PreviousKeys.Reset();
+}
+
+void AAfterglowWorkshop::OpenLevelForLevel(int32 InLevel)
+{
+    if (!World)
+    {
+        return;
+    }
+    const int32 Target = FMath::Clamp(InLevel, 1, NumLevels());
+    CloseMenu();
+    UGameplayStatics::SetGamePaused(World, false);
+    RequestFlow(false, Target);
+    UGameplayStatics::OpenLevel(World, FName(*MapForLevel(Target)), true);
+}
+
+void AAfterglowWorkshop::ContinueGame()
+{
+    LoadProgress();
+    const int32 Target = SaveData ? FMath::Clamp(SaveData->CurrentLevel, 1, NumLevels()) : 1;
+    OpenLevelForLevel(Target);
+}
+
+void AAfterglowWorkshop::RestartLevel()
+{
+    CloseMenu();
+    ResetSession();
+    SetGameInput(true);
+}
+
+void AAfterglowWorkshop::ReturnToMainMenu()
+{
+    CloseMenu();
+    if (!World)
+    {
+        return;
+    }
+    UGameplayStatics::SetGamePaused(World, false);
+    RequestFlow(true, 1);
+    UGameplayStatics::OpenLevel(World, FName(*MapForLevel(1)), true);
+}
+
+void AAfterglowWorkshop::QuitGame()
+{
+    if (World && PC)
+    {
+        UKismetSystemLibrary::QuitGame(World, PC, EQuitPreference::Quit, false);
+    }
+}
+
+void AAfterglowWorkshop::SetLookIndex(int32 NewIndex, bool bSave)
+{
+    if (!SaveData)
+    {
+        LoadProgress();
+    }
+    LookIndex = FMath::Clamp(NewIndex, 0, 7);
+    if (SaveData)
+    {
+        SaveData->LookIndex = LookIndex;
+        if (bSave)
+        {
+            SaveProgress();
+        }
+    }
+    if (Menu.IsValid())
+    {
+        Menu->UpdateLook(LookIndex, 0);
+    }
+}
+
+bool AAfterglowWorkshop::AllReceiversPowered() const
+{
+    if (Level.Receivers.Num() == 0 || ReceiverPowered.Num() != Level.Receivers.Num())
+    {
+        return false;
+    }
+    for (const bool bPowered : ReceiverPowered)
+    {
+        if (!bPowered)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool AAfterglowWorkshop::AllCrystalsInstalled() const
+{
+    if (Level.Sockets.Num() == 0 || CrystalInstalled.Num() != Level.Sockets.Num())
+    {
+        return false;
+    }
+    for (const bool bCrystal : CrystalInstalled)
+    {
+        if (!bCrystal)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+int32 AAfterglowWorkshop::NumReceiversPowered() const
+{
+    int32 Count = 0;
+    for (const bool bPowered : ReceiverPowered)
+    {
+        Count += bPowered ? 1 : 0;
+    }
+    return Count;
+}
+
+int32 AAfterglowWorkshop::InstalledCrystalCount() const
+{
+    int32 Count = 0;
+    for (const bool bCrystal : CrystalInstalled)
+    {
+        Count += bCrystal ? 1 : 0;
+    }
+    return Count;
+}
+
+FString AAfterglowWorkshop::LooseCrystalLabel(int32 Index) const
+{
+    return Index == 0 ? FString(TEXT("HiddenCrystal")) : FString::Printf(TEXT("LooseCrystal%d"), Index);
+}
+
+FString AAfterglowWorkshop::InstalledCrystalLabel(int32 Index) const
+{
+    return Index == 0 ? FString(TEXT("InstalledCrystal")) : FString::Printf(TEXT("InstalledCrystal%d"), Index);
+}
+
+FString AAfterglowWorkshop::SocketBaseLabel(int32 Index) const
+{
+    return Index == 0 ? FString(TEXT("SocketBase")) : FString::Printf(TEXT("Socket%dBase"), Index);
+}
+
+FString AAfterglowWorkshop::SocketRingLabel(int32 Index) const
+{
+    return Index == 0 ? FString(TEXT("SocketRing")) : FString::Printf(TEXT("Socket%dRing"), Index);
+}
+
+FString AAfterglowWorkshop::ReceiverLensLabel(int32 Index) const
+{
+    return Index == 0 ? FString(TEXT("ReceiverLens")) : FString::Printf(TEXT("ReceiverLens%d"), Index);
+}
+
+FString AAfterglowWorkshop::MirrorLabel(int32 Index) const
+{
+    return FString::Printf(TEXT("Mirror%d"), Index);
+}
+
 // ====================================================================== self test
 void AAfterglowWorkshop::RunSelfTest()
 {
+    const bool bPreviousSelfTestMode = bSelfTestMode;
+    bSelfTestMode = true;
     int32 Passed = 0, Total = 0;
     FString Report;
     auto Check = [&](bool bCondition, const TCHAR* Name)
@@ -1224,6 +1904,89 @@ void AAfterglowWorkshop::RunSelfTest()
         if (bCondition) { ++Passed; Report += FString::Printf(TEXT("PASS %s\n"), Name); }
         else { Report += FString::Printf(TEXT("FAIL %s\n"), Name); }
     };
+
+    if (LevelNumber > 1)
+    {
+        const FLevelConfig& Config = Level;
+        Check(bInitialized, TEXT("session.initialized"));
+        Check(PC != nullptr, TEXT("pc.valid"));
+        Check(World != nullptr, TEXT("world.valid"));
+        Check(Actors.Num() > 400, TEXT("actors.resolved"));
+        Check(Config.Receivers.Num() == 2, TEXT("campaign.multi_receiver"));
+        Check(Config.Sockets.Num() == Config.CrystalPickups.Num(), TEXT("campaign.crystal_count"));
+        Check(Config.Sockets.Num() >= 1, TEXT("campaign.socket_count"));
+
+        ResetSession();
+        Check(Motion.Position.Equals(Config.Spawn, .01) && !bCarried && !bInstalled && !bUnlocked,
+              TEXT("campaign.reset.initial"));
+
+        for (int32 Index = 0; Index < Config.Sockets.Num(); ++Index)
+        {
+            PickUpCrystal(Index);
+            Check(bCarried && CarriedCrystal == Index, *FString::Printf(TEXT("campaign.crystal%d.carried"), Index + 1));
+            const FString SocketName = Index == 0 ? FString(TEXT("Socket")) : FString::Printf(TEXT("Socket%d"), Index);
+            Interact(SocketName);
+            Check(CrystalInstalled.IsValidIndex(Index) && CrystalInstalled[Index],
+                  *FString::Printf(TEXT("campaign.crystal%d.installed"), Index + 1));
+        }
+        Check(AllCrystalsInstalled(), TEXT("campaign.crystals_installed"));
+
+        TArray<int32> RouteA;
+        RouteA.Init(0, Config.Mirrors.Num());
+        TArray<int32> RouteB;
+        RouteB.Init(0, Config.Mirrors.Num());
+        if (LevelNumber == 2)
+        {
+            RouteA[3] = 1;
+        }
+        else if (LevelNumber == 3)
+        {
+            RouteB[0] = 1;
+            RouteB[1] = 1;
+        }
+
+        TArray<bool> Enabled;
+        Enabled.Init(false, Config.Sockets.Num());
+        for (int32 Index = 0; Index < Config.Sockets.Num(); ++Index)
+        {
+            Enabled[Index] = true;
+        }
+
+        auto FireRoute = [&](const TArray<int32>& Route, int32 RouteNumber)
+        {
+            const FTraceResult Expected = TraceLevel(Config, Route, Enabled);
+            const int32 ExpectedReceiver = Expected.Events.Num() > 0 ? Expected.Events.Last().Index : -1;
+            for (int32 Index = 0; Index < Config.Mirrors.Num(); ++Index)
+            {
+                Orientation[Index] = Route[Index];
+                UpdateMirror(Index);
+            }
+            Interact(TEXT("Emitter"));
+            Check(Path.Num() == Expected.Segments.Num(),
+                  *FString::Printf(TEXT("campaign.route%d.segments"), RouteNumber));
+            ShowBeam(5.0);
+            Check(Expected.bSuccess && ExpectedReceiver >= 0
+                  && ReceiverPowered.IsValidIndex(ExpectedReceiver) && ReceiverPowered[ExpectedReceiver],
+                  *FString::Printf(TEXT("campaign.route%d.receiver"), RouteNumber));
+        };
+
+        FireRoute(RouteA, 1);
+        Check(!bUnlocked, TEXT("campaign.partial.locked"));
+        FireRoute(RouteB, 2);
+        Check(AllReceiversPowered(), TEXT("campaign.receivers.online"));
+        Check(NumReceiversPowered() == Config.Receivers.Num(), TEXT("campaign.receiver.count"));
+        Check(bUnlocked, TEXT("campaign.unlock"));
+
+        const FString CampaignReportPath = FPaths::Combine(
+            FPaths::ProjectSavedDir(),
+            *FString::Printf(TEXT("AfterglowCppSelfTest_L%d.txt"), LevelNumber));
+        Report = FString::Printf(TEXT("AFTERGLOW_CPP_VALIDATED %d/%d level=%d\n"), Passed, Total, LevelNumber) + Report;
+        FFileHelper::SaveStringToFile(Report, *CampaignReportPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        UE_LOG(LogTemp, Display, TEXT("AFTERGLOW_CPP_VALIDATED %d/%d level=%d -> %s"),
+               Passed, Total, LevelNumber, *CampaignReportPath);
+        bSelfTestMode = bPreviousSelfTestMode;
+        return;
+    }
 
     Check(bInitialized, TEXT("session.initialized"));
     Check(PC != nullptr, TEXT("pc.valid"));
@@ -1280,7 +2043,32 @@ void AAfterglowWorkshop::RunSelfTest()
     Check(Path.Num() == 6, TEXT("emitter.path"));
     ShowBeam(5.0);
     Check(bUnlocked, TEXT("beam.unlocks"));
-    Check(Meter.Num() >= 0, TEXT("meter.list"));
+    const TArray<int32> StandardEnergy = { 4, 3, 2, 4, 3, 2 };
+    bool bStableEnergy = true;
+    for (int32 Shot = 0; Shot < 30; ++Shot)
+    {
+        Interact(TEXT("Emitter"));
+        TArray<int32> ShotEnergy;
+        for (const FBeamSegment& Segment : Path) { ShotEnergy.Add(Segment.Energy); }
+        ShowBeam(5.0);
+        bStableEnergy &= ShotEnergy == StandardEnergy && bUnlocked;
+    }
+
+    // The ray crosses the same crystal twice, first northbound and then westbound.
+    FLevelConfig Crossing = Level;
+    Crossing.Source = FVector2D(-200., -100.);
+    Crossing.Mirrors = { { 0., -100. }, { 0., 100. }, { 100., 100. }, { 100., 0. } };
+    Crossing.Sockets = { { 0., 0. } };
+    Crossing.Receivers = { { -100., 0. } };
+    const FTraceResult CrossingResult = TraceLevel(Crossing, { 0, 0, 1, 0 }, { true });
+    const int32 Charges = CrossingResult.Events.FilterByPredicate([](const FBeamEvent& Event)
+    {
+        return Event.Type == EBeamEvent::Crystal;
+    }).Num();
+    const bool bRejectedAtOne = !CrossingResult.bSuccess && CrossingResult.ReceiverIndex == 0 &&
+        CrossingResult.Events.Num() > 0 && CrossingResult.Events.Last().Energy == 1;
+    Report += FString::Printf(TEXT("DETAIL crystal_charges=%d receiver_rejected_at_one=%d\n"), Charges, bRejectedAtOne);
+    Check(bStableEnergy && Charges == 1 && bRejectedAtOne, TEXT("beam.standard_energy_30_shots_and_boundaries"));
 
     ResetSession();
     bUnlocked = true;
@@ -1299,7 +2087,19 @@ void AAfterglowWorkshop::RunSelfTest()
         const FString Reward = LotteryPtr->Collect();
         Check(LotteryPtr->State == TEXT("closing") && Reward == LotteryPtr->Reward, TEXT("lottery.collect"));
         LotteryPtr->Update(1.0);
-        Check(LotteryPtr->State == TEXT("closed"), TEXT("lottery.closed"));
+        bool bRewardOrder = LotteryPtr->State == TEXT("closed");
+        for (int32 Trial = 0; Trial < 5; ++Trial)
+        {
+            LotteryPtr->Reset();
+            LotteryPtr->Start();
+            LotteryPtr->Update(2.0);
+            bRewardOrder &= LotteryPtr->Held.Contains(LotteryPtr->Collect());
+            LotteryPtr->Update(1.0);
+            LotteryPtr->Start();
+            LotteryPtr->Update(2.0);
+            bRewardOrder &= LotteryPtr->Collect() == TEXT("Crystal");
+        }
+        Check(bRewardOrder, TEXT("lottery.closed_and_reward_order_5_trials"));
     }
 
     ResetSession();
@@ -1368,4 +2168,5 @@ void AAfterglowWorkshop::RunSelfTest()
     Report = FString::Printf(TEXT("AFTERGLOW_CPP_VALIDATED %d/%d\n"), Passed, Total) + Report;
     FFileHelper::SaveStringToFile(Report, *ReportPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     UE_LOG(LogTemp, Display, TEXT("AFTERGLOW_CPP_VALIDATED %d/%d -> %s"), Passed, Total, *ReportPath);
+    bSelfTestMode = bPreviousSelfTestMode;
 }
