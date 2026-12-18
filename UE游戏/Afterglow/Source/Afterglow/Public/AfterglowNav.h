@@ -111,6 +111,13 @@ namespace Afterglow
         int32 Index = 0;
         ECrabState State = ECrabState::Hidden;
         int32 Hp = 0;
+        int32 Armor = 0;
+        bool bElite = false;
+        double BurstClock = 0.;
+        double MeleeWindup = 0.;
+        double MeleeCooldown = 0.;
+        FVector BurstTarget = FVector::ZeroVector;
+        FVector HeadCenter() const;
         double Size = 1.;
         FVector Origin = FVector::ZeroVector;
         FVector Landing = FVector::ZeroVector;
@@ -140,12 +147,20 @@ namespace Afterglow
         void Reset();
         void Queue() { ++Queued; }
         void StartBoss(const FVector& Position);
+        void StartElites(const TArray<FVector>& Positions, int32 RequiredCrystals);
+        bool bEliteEncounter = false;
+        int32 EliteCount = 0;
+        double SlamClock = 0.;
+        FVector SlamCenter = FVector::ZeroVector;
+        static constexpr double SlamRadius = 55.;
+        bool IsSlamWarning() const { return bBossFight && SlamClock >= 2.4 && SlamClock < 3.85; }
+        bool IsInsideSlam(const FVector& Feet) const;
         bool bBossFight = false;
         bool IsBossShielded() const;
         bool Step(double dt, const FVector& Player, const TArray<FSeg>& InSolids, bool bCanAttack, bool& bOutCleared);
         void FinishAnimations(double dt);
         int32 FindFirstHit(const FVector& Origin, const FVector& Direction, double& Reach) const;
-        void Damage(int32 CrabIndex);
+        void Damage(int32 CrabIndex, bool bHeadshot = false);
         void DamageArea(const FVector& Point, double Radius);
         void LaunchPending();
         void Occupied(int32 SelfIndex, TArray<FVector>& OutBodies, TArray<FVector>& OutOccupied) const;

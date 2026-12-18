@@ -1,2 +1,2 @@
-0a8e4c03a3489416da589d510a7b5fbe192b1873c48519091b8cea79f2d1936a *Afterglow_Setup_v1.2.1.exe
-9b14846dccbf295d4a1c6e01f9f77b9aea4da9992bc5414adf9a77e76705c918 *Afterglow_Portable_v1.2.1.zip
+cdbc845676fb16d9d1fec988f4b2e779568cec0abab9e5e9807fd0f7ba2d727c *Afterglow_Setup_v1.3.0.exe
+a6e7bd24c879c8c3b60c472b362e278cfae27a78777ee38cce4b78f27211d918 *Afterglow_Portable_v1.3.0.zip

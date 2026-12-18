@@ -620,19 +620,21 @@ namespace Afterglow
 
     void FProjectiles::Land(const FProjectile& P, const FVector& Point, int32 CrabIndex, FCrabWaves* Waves)
     {
+        if (Waves && Waves->Crabs.IsValidIndex(CrabIndex))
+        {
+            const FCrab& Crab = Waves->Crabs[CrabIndex];
+            const bool bHeadshot = FVector::DistSquared(Point, Crab.HeadCenter()) <= FMath::Square(6.2 * Crab.Size);
+            Waves->Damage(CrabIndex, bHeadshot);
+        }
         if (P.Weapon == TEXT("RayGun"))
         {
-            if (Waves) { Waves->DamageArea(Point, BlastRadius); }
+            if (Waves && CrabIndex < 0) { Waves->DamageArea(Point, BlastRadius); }
             if (Impact)
             {
                 const FRotator Rotation = UKismetMathLibrary::MakeRotFromX(P.Direction);
                 const FVector Location = Advance(Point, P.Direction, -.8);
                 UNiagaraFunctionLibrary::SpawnSystemAtLocation(Host, Impact, Location, Rotation, FVector(.15, .15, .15), true, true, ENCPoolMethod::None, false);
             }
-        }
-        else if (CrabIndex >= 0 && Waves)
-        {
-            Waves->Damage(CrabIndex);
         }
     }
 

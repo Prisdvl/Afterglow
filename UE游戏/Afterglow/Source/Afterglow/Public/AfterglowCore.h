@@ -126,8 +126,8 @@ namespace Afterglow
     inline const double HEIGHT = 24.;
     inline const double EYE_HEIGHT = 22.;
     inline const double SPEED = 114.;
-    inline const double MOTION_JUMP_SPEED = 177.;
-    inline const double GRAVITY = 500.;
+    inline const double MOTION_JUMP_SPEED = 198.;
+    inline const double GRAVITY = 620.;
 
     inline FSeg BoundsOf(const FVector& Center, const FVector& Size, const FString& Name)
     {

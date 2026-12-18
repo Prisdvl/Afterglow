@@ -2,6 +2,9 @@
 #include "AfterglowNav.h"
 #include "AfterglowWorkshop.h"
 #include "Engine/World.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "Materials/MaterialInterface.h"
 
 #include <queue>
 #include <vector>
@@ -425,6 +428,31 @@ namespace Afterglow
             Part.LegIndex = Def.LegIndex;
             Parts.Add(Part);
         }
+        if (Host && Host->GetWorld())
+        {
+            UStaticMesh* Sphere = Host->LoadAsset<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+            if (Sphere)
+            {
+                if (AStaticMeshActor* Head = Host->GetWorld()->SpawnActor<AStaticMeshActor>())
+                {
+                    UStaticMeshComponent* Mesh = Head->GetStaticMeshComponent();
+                    Mesh->SetMobility(EComponentMobility::Movable);
+                    Mesh->SetStaticMesh(Sphere);
+                    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    if (UMaterialInterface* Material = Host->LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_Workshop_ochre.M_Workshop_ochre")))
+                    {
+                        Mesh->SetMaterial(0, Material);
+                    }
+                    FCrabPart Part;
+                    Part.Name = TEXT("Head");
+                    Part.Actor = Head;
+                    Part.MeshScale = FVector(.12, .12, .12);
+                    Part.Front = 8.;
+                    Part.Height = 13.;
+                    Parts.Add(Part);
+                }
+            }
+        }
         Hide();
     }
 
@@ -446,6 +474,10 @@ namespace Afterglow
     {
         State = ECrabState::Launch;
         Hp = Hits;
+        Armor = 1;
+        bElite = false;
+        BurstClock = 0.;
+        MeleeWindup = MeleeCooldown = 0.;
         Origin = InOrigin;
         Landing = InLanding;
         Position = InOrigin;
@@ -527,26 +559,30 @@ namespace Afterglow
         Pose(false, 92. * (1. - FMath::Square(1. - Progress)));
     }
 
+    FVector FCrab::HeadCenter() const
+    {
+        const double Angle = FMath::DegreesToRadians(Yaw);
+        return Position + Size * FVector(8. * FMath::Cos(Angle), 8. * FMath::Sin(Angle), 13.);
+    }
+
     bool FCrab::RayDistance(const FVector& InOrigin, const FVector& Direction, double Reach, double& OutDistance) const
     {
         if (State != ECrabState::Launch && State != ECrabState::Active) { return false; }
-        const FVector Delta = HitCenter() - InOrigin;
-        const double Along = FVector::DotProduct(Delta, Direction);
-        const double Margin = FMath::Square(11. * Size) - FVector::DotProduct(Delta, Delta);
-        if (Margin >= 0.)
+        double Best = Reach;
+        bool bHit = false;
+        auto TestSphere = [&](const FVector& Center, double Radius)
         {
-            OutDistance = 0.;
-            return true;
-        }
-        const double Discriminant = Along * Along + Margin;
-        if (Along <= 0. || Discriminant < 0.) { return false; }
-        const double Entry = Along - FMath::Sqrt(Discriminant);
-        if (Entry <= Reach)
-        {
-            OutDistance = Entry;
-            return true;
-        }
-        return false;
+            const FVector Delta = Center - InOrigin;
+            const double Along = FVector::DotProduct(Delta, Direction);
+            const double Discriminant = FMath::Square(Along) + FMath::Square(Radius) - Delta.SizeSquared();
+            if (Discriminant < 0. || Along + FMath::Sqrt(Discriminant) < 0.) { return; }
+            const double Entry = FMath::Max(0., Along - FMath::Sqrt(Discriminant));
+            if (Entry <= Best) { Best = Entry; bHit = true; }
+        };
+        TestSphere(HitCenter(), 10. * Size);
+        TestSphere(HeadCenter(), 6. * Size);
+        OutDistance = Best;
+        return bHit;
     }
 
     bool FCrab::Sidestep(double dt, const FVector& Goal, FNavigation& Nav, const TArray<FVector>& Peers)
@@ -590,12 +626,23 @@ namespace Afterglow
             FinishAnimation(dt);
             return false;
         }
-        if (bCanAttack && FVector::Dist(Position, Player) < 17.5
-            && !BlocksView(FVector(Position.X, Position.Y, Position.Z + 11.),
-                           FVector(Player.X, Player.Y, Player.Z + 12.), InSolids, FString()))
+        MeleeCooldown = FMath::Max(0., MeleeCooldown - dt);
+        const bool bInReach = FVector::Dist(Position, Player) < 19. * FMath::Sqrt(Size)
+            && !BlocksView(Position + FVector(0., 0., 11.), Player + FVector(0., 0., 12.), InSolids, FString());
+        if (MeleeWindup > 0.)
         {
-            Defeat(Nav);
-            return true;
+            MeleeWindup = FMath::Max(0., MeleeWindup - dt);
+            Pose(false, -12.);
+            if (MeleeWindup > 0.) { return false; }
+            MeleeCooldown = .8;
+            return bCanAttack && bInReach;
+        }
+        if (bCanAttack && bInReach && MeleeCooldown <= 0.)
+        {
+            MeleeWindup = .34;
+            if (Host) { Host->PlaySound(TEXT("Bounce"), Position, .65); }
+            Pose(false, -12.);
+            return false;
         }
 
         Repath -= dt;
@@ -608,7 +655,7 @@ namespace Afterglow
             if (Repath <= 0.)
             {
                 Path = Nav.Route(Position, Player);
-                Repath = .52 + .035 * (Index % 4);
+                Repath = .39 + .04 * (Index % 4);
             }
             if (Path.Num())
             {
@@ -617,7 +664,7 @@ namespace Afterglow
                 const FVector End = Edge.Node;
                 const uint8 Jump = Edge.Jump;
                 const double Distance = FVector2D::Distance(FVector2D(Position.X, Position.Y), FVector2D(End.X, End.Y));
-                if (Jump != JumpNone && !BodyClear(End, End, Peers))
+                if (Jump != JumpNone && (!BodyClear(End, End, Peers) || !Nav.Walkable(End, End)))
                 {
                     Path.Reset();
                     const bool bAvoided = Sidestep(dt, End, Nav, Peers);
@@ -727,6 +774,9 @@ namespace Afterglow
     void FCrabWaves::Reset()
     {
         bBossFight = false;
+        bEliteEncounter = false;
+        EliteCount = 0;
+        SlamClock = 0.;
         Wave = 0;
         Queued = 0;
         Emitted = 0;
@@ -748,15 +798,43 @@ namespace Afterglow
         Boss.Size = 2.6;
         Boss.Launch(Position, Position, 18);
         Boss.State = ECrabState::Active;
+        Boss.Armor = 3;
         for (FCrabPart& Part : Boss.Parts)
         {
             if (Part.Actor) { Part.Actor->SetActorScale3D(Part.MeshScale * Boss.Size); }
         }
     }
 
+    void FCrabWaves::StartElites(const TArray<FVector>& Positions, int32 RequiredCrystals)
+    {
+        Reset();
+        EliteCount = FMath::Min3(Positions.Num(), Crabs.Num(), RequiredCrystals);
+        bEliteEncounter = EliteCount > 0;
+        for (int32 Index = 0; Index < Crabs.Num() && Index < Positions.Num(); ++Index)
+        {
+            FCrab& Crab = Crabs[Index];
+            Crab.Size = Index < EliteCount ? 1.45 : 1.;
+            Crab.Launch(Positions[Index], Positions[Index], Index < EliteCount ? 6 : 3);
+            Crab.State = ECrabState::Active;
+            Crab.bElite = Index < EliteCount;
+            Crab.Armor = Crab.bElite ? 3 : 1;
+            Crab.BurstClock = Index * -.65;
+            for (FCrabPart& Part : Crab.Parts)
+            {
+                if (Part.Actor) { Part.Actor->SetActorScale3D(Part.MeshScale * Crab.Size); }
+            }
+            Crab.Pose();
+        }
+    }
+
+    bool FCrabWaves::IsInsideSlam(const FVector& Feet) const
+    {
+        return Feet.Z < SlamCenter.Z + 22. && FVector::DistSquared2D(Feet, SlamCenter) <= FMath::Square(SlamRadius);
+    }
+
     bool FCrabWaves::IsBossShielded() const
     {
-        return bBossFight && Crabs[0].Hp > 0 && FMath::Fmod(NextPulse, 5.) < 2.;
+        return bBossFight && Crabs[0].Hp > 0 && SlamClock < 2.4;
     }
 
     void FCrabWaves::Occupied(int32 SelfIndex, TArray<FVector>& OutBodies, TArray<FVector>& OutOccupied) const
@@ -837,12 +915,24 @@ namespace Afterglow
         return Nearest;
     }
 
-    void FCrabWaves::Damage(int32 CrabIndex)
+    void FCrabWaves::Damage(int32 CrabIndex, bool bHeadshot)
     {
         if (!Crabs.IsValidIndex(CrabIndex)) { return; }
         FCrab& Crab = Crabs[CrabIndex];
         if (Crab.Hp <= 0 || (CrabIndex == 0 && IsBossShielded())) { return; }
-        Crab.Hp -= 1;
+        const int32 RawDamage = bHeadshot ? 2 : 1;
+        const int32 ArmorDamage = FMath::Min(Crab.Armor, RawDamage);
+        Crab.Armor -= ArmorDamage;
+        Crab.Hp = FMath::Max(0, Crab.Hp - (RawDamage - ArmorDamage));
+        if (Host)
+        {
+            const TCHAR* Label = ArmorDamage > 0 ? (Crab.Armor == 0 ? TEXT("破甲") : TEXT("打甲"))
+                                               : (bHeadshot ? TEXT("爆头") : TEXT("命中"));
+            Host->HitFeedback = FString::Printf(TEXT("%s  %d"), Label, RawDamage * 10);
+            Host->HitFeedbackTime = .8;
+            Host->PlaySound(ArmorDamage > 0 ? TEXT("Crystal") : TEXT("Bounce"), Crab.HitCenter(),
+                            bHeadshot || ArmorDamage > 0 && Crab.Armor == 0 ? 1.55 : .95);
+        }
         if (Crab.Hp == 0 && Nav.IsValid())
         {
             Crab.Defeat(*Nav);
@@ -889,8 +979,85 @@ namespace Afterglow
                 FinishAnimations(dt);
                 return false;
             }
+            const double Previous = SlamClock;
+            SlamClock += dt;
+            if (Previous < 2.4 && SlamClock >= 2.4)
+            {
+                SlamCenter = Boss.Position;
+                if (Host) { Host->Notify(TEXT("巨蟹蓄力！离开琥珀色圆圈")); }
+            }
+            if (SlamClock >= 2.4 && SlamClock < 3.85)
+            {
+                const double Jump = FMath::Clamp((SlamClock - 3.12) / .73, 0., 1.);
+                Boss.Position = SlamCenter + FVector(0., 0., 48. * FMath::Sin(PI * Jump));
+                Boss.Pose();
+                return false;
+            }
+            if (Previous < 3.85 && SlamClock >= 3.85)
+            {
+                Boss.Position = SlamCenter;
+                Boss.Pose();
+                if (Host)
+                {
+                    Host->PlaySound(TEXT("Door"), SlamCenter, .55);
+                    if (IsInsideSlam(Player)) { Host->HitPlayer(32, SlamCenter); }
+                }
+                return false;
+            }
+            if (SlamClock > 5.6) { SlamClock = 0.; }
+            if (SlamClock >= 3.85) { return false; }
             const TArray<FVector> NoPeers;
             return Boss.Update(dt, Player, InSolids, *Nav, bCanAttack, NoPeers, NoPeers);
+        }
+        if (bEliteEncounter)
+        {
+            if (!Nav || Geometry != InSolids)
+            {
+                Geometry = InSolids;
+                Nav = MakeUnique<FNavigation>(InSolids, bPump, PumpCenter, PumpLanding);
+            }
+            bool bMeleeHit = false;
+            for (int32 Index = 0; Index < Crabs.Num(); ++Index)
+            {
+                FCrab& Crab = Crabs[Index];
+                if (Crab.Hp <= 0) { continue; }
+                TArray<FVector> Bodies, Peers;
+                Occupied(Index, Bodies, Peers);
+                const FVector Eye = Crab.HeadCenter();
+                const FVector Target = Player + FVector(0., 0., 15.);
+                const double Distance = FVector::Dist(Eye, Target);
+                if (!Crab.bElite || ((Distance > 240. || BlocksView(Eye, Target, InSolids, FString())) && Crab.BurstClock < .75))
+                {
+                    bMeleeHit |= Crab.Update(dt, Player, InSolids, *Nav, bCanAttack && !Crab.bElite, Peers, Bodies);
+                    continue;
+                }
+                Crab.Yaw = (Target - Eye).Rotation().Yaw;
+                const double Before = Crab.BurstClock;
+                Crab.BurstClock += dt;
+                if (Before < .75 && Crab.BurstClock >= .75)
+                {
+                    Crab.BurstTarget = Target;
+                    if (Host)
+                    {
+                        Host->PlaySound(TEXT("Pulse"), Eye, 1.8);
+                        Host->Notify(TEXT("精英正在瞄准，移出射线或找掩体"));
+                    }
+                }
+                for (double ShotTime : { 1.25, 1.43, 1.61 })
+                {
+                    if (Before >= ShotTime || Crab.BurstClock < ShotTime) { continue; }
+                    if (Host) { Host->PlaySound(TEXT("Bounce"), Eye, .7); }
+                    if (Host && FVector::Dist(Target, Crab.BurstTarget) < 13. &&
+                        !BlocksView(Eye, Target, InSolids, FString()))
+                    {
+                        Host->HitPlayer(7, Crab.Position);
+                    }
+                }
+                if (Crab.BurstClock > 3.15) { Crab.BurstClock = 0.; }
+                Crab.Pose(false, Crab.BurstClock >= .75 && Crab.BurstClock < 1.25 ? -10. : 0.);
+            }
+            FinishAnimations(dt);
+            return bMeleeHit;
         }
         if (!bSpawning)
         {

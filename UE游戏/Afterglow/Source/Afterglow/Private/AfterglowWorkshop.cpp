@@ -43,6 +43,14 @@
 
 namespace
 {
+    struct FCorridorHandoff
+    {
+        int32 Level = 0;
+        TArray<FString> Weapons;
+        FString Equipped;
+        bool bGrapple = false;
+    };
+    FCorridorHandoff Handoff;
     const double SEGMENT_TIME = .18;
     constexpr double DASH_DURATION = .40;
     constexpr double DASH_SPEED = 2.75;
@@ -280,7 +288,15 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
         if (Actor->ActorHasTag(FName(RETIRED_DRESSING_TAG))) { continue; }
         FString Group = Label;
         if (Label.StartsWith(TEXT("LogScreen")) || Label.StartsWith(TEXT("LogActivity"))) { Group = TEXT("ShiftLog"); }
-        Fixtures.Add(FixtureBounds(Actor, Group));
+        const FSeg Bounds = FixtureBounds(Actor, Group);
+        if (Label.StartsWith(TEXT("FabPlant")))
+        {
+            const FVector Center = (Bounds.Lo + Bounds.Hi) * .5;
+            const FVector Half = (Bounds.Hi - Bounds.Lo) * .5;
+            Fixtures.Add(FSeg(Group, FVector(Center.X - Half.X * .47, Center.Y - Half.Y * .47, Bounds.Lo.Z),
+                              FVector(Center.X + Half.X * .47, Center.Y + Half.Y * .47, Bounds.Lo.Z + Half.Z * .85)));
+        }
+        else { Fixtures.Add(Bounds); }
     }
     if (bExpandedRoom)
     {
@@ -466,11 +482,25 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
                         + SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 8.f)
                         [ SAssignNew(HudHealth, SProgressBar).FillColorAndOpacity(Teal) ]
                         + SVerticalBox::Slot().AutoHeight()
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT("护甲 · 电池 4"))).Font(SmallFont) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 2.f)
+                        [ SAssignNew(HudShield, SProgressBar).FillColorAndOpacity(FLinearColor(.32f, .59f, 1.f)) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 7.f)
+                        [ SAssignNew(HudBattery, SProgressBar).FillColorAndOpacity(Teal) ]
+                        + SVerticalBox::Slot().AutoHeight()
+                        [ SNew(STextBlock).Text(FText::FromString(TEXT("Q 战术技能"))).Font(SmallFont) ]
+                        + SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 8.f)
+                        [ SAssignNew(HudTactical, SProgressBar).FillColorAndOpacity(FLinearColor(.82f, .66f, .99f)) ]
+                        + SVerticalBox::Slot().AutoHeight()
                         [ SNew(STextBlock).Text(FText::FromString(TEXT("F  冲刺充能"))).Font(SmallFont) ]
                         + SVerticalBox::Slot().AutoHeight().Padding(0.f, 3.f, 0.f, 0.f)
                         [ SAssignNew(HudDash, SProgressBar).FillColorAndOpacity(FLinearColor(.52f, .65f, 1.f)) ]
                     ]
                 ]
+            ]
+            + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0.f, 58.f, 0.f, 0.f)
+            [
+                SAssignNew(HudCombat, STextBlock).Font(SmallFont).ColorAndOpacity(FLinearColor(1.f, .63f, .38f))
             ]
             + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 28.f, 28.f)
             [
@@ -511,7 +541,82 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
         }
     }
     BuildStoryProps();
+    if (Handoff.Level == LevelNumber)
+    {
+        CarriedWeapons = MoveTemp(Handoff.Weapons);
+        ArrivalWeapon = MoveTemp(Handoff.Equipped);
+        bGrapple = Handoff.bGrapple;
+        Handoff = {};
+        bArrivedByCorridor = true;
+        bTacticalSelected = true;
+    }
     ResetSession();
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("AfterglowTravelTest")))
+    {
+        bTravelAudit = true;
+        bSelfTestMode = true;
+        bTacticalSelected = true;
+        bEliteStarted = true;
+        FString Log;
+        const FString ReportPath = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("AfterglowTravelTest.txt"));
+        if (LevelNumber == 1)
+        {
+            CarriedWeapons = { TEXT("RayGun") };
+            LotteryPtr->Equip(TEXT("RayGun"));
+            Log = TEXT("campaign travel\n");
+        }
+        else
+        {
+            FFileHelper::LoadFileToString(Log, *ReportPath);
+            const bool bCorrect = bArrivedByCorridor && Motion.Position.Equals(FVector(-269., 60., 0.), .1)
+                && Yaw == 0. && CarriedWeapons.Contains(TEXT("RayGun")) && LotteryPtr && LotteryPtr->Equipped == TEXT("RayGun");
+            Log += FString::Printf(TEXT("%s level %d entry pose and weapon\n"), bCorrect ? TEXT("PASS") : TEXT("FAIL"), LevelNumber);
+        }
+        FFileHelper::SaveStringToFile(Log, *ReportPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        if (Level.bFinalLevel)
+        {
+            FPlatformMisc::RequestExit(false);
+            return;
+        }
+        bUnlocked = true;
+        DoorLift = 126.;
+        UpdateDoor();
+        Motion.Position = FVector(287., 60., 0.);
+        Pitch = 0.;
+        Yaw = 0.;
+        SetGameInput(true);
+        return;
+    }
+
+    if (FParse::Param(FCommandLine::Get(), TEXT("AfterglowShowcase")) && GEngine && GEngine->GameViewport && !bSelfTestMode)
+    {
+        // Repeatable shipping viewport capture for the handbook. Never writes progression.
+        bTacticalSelected = true;
+        bEliteStarted = true;
+        Motion.Position = LevelNumber == 1 ? FVector(-166., -196., 24.) :
+            LevelNumber == 2 ? FVector(-181., -225., 31.) : FVector(-124., -167., 86.);
+        Yaw = LevelNumber == 1 ? 47. : LevelNumber == 2 ? 115. : 39.;
+        Pitch = LevelNumber == 1 ? 13. : LevelNumber == 2 ? 8. : 4.;
+        if (LotteryPtr && LotteryPtr->IsHeld(TEXT("M1911"))) { LotteryPtr->Equip(TEXT("M1911")); }
+        SetGameInput(true);
+        bGameActive = false;
+        FVector Eye, Forward, Up;
+        EyeAndAxes(Eye, Forward, Up);
+        DrawOverlay(Eye, Forward, Up, FString());
+        FTimerHandle CaptureTimer;
+        World->GetTimerManager().SetTimer(CaptureTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+        {
+            const FString Path = FPaths::Combine(FPaths::ProjectSavedDir(), FString::Printf(TEXT("AfterglowLevel%d.png"), LevelNumber));
+            FScreenshotRequest::RequestScreenshot(Path, true, false);
+            FTimerHandle ExitTimer;
+            World->GetTimerManager().SetTimer(ExitTimer, FTimerDelegate::CreateWeakLambda(this, []()
+            {
+                FPlatformMisc::RequestExit(false);
+            }), 2.f, false);
+        }), 2.5f, false);
+        return;
+    }
 
     bool bShowMenu = false;
     int32 FlowLevel = 1;
@@ -550,9 +655,16 @@ void AAfterglowWorkshop::Tick(float DeltaSeconds)
         return;
     }
     FAfterglowInputState In;
+    if (bTravelAudit)
+    {
+        In.Down.Add(EKeys::W);
+        GameTick(DeltaSeconds, In);
+        return;
+    }
     const FKey TrackedKeys[] = {
         EKeys::W, EKeys::A, EKeys::S, EKeys::D, EKeys::E, EKeys::Q, EKeys::R, EKeys::H, EKeys::F, EKeys::SpaceBar,
-        EKeys::LeftBracket, EKeys::RightBracket, EKeys::LeftMouseButton, EKeys::Escape };
+        EKeys::LeftBracket, EKeys::RightBracket, EKeys::LeftMouseButton, EKeys::Escape,
+        EKeys::LeftControl, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::T };
     for (const FKey& Key : TrackedKeys)
     {
         if (PC->IsInputKeyDown(Key) || PC->WasInputKeyJustPressed(Key))
@@ -596,6 +708,24 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         return;
     }
 
+    if (!bTacticalSelected && !bSelfTestMode)
+    {
+        if (IsNew(EKeys::One) || IsNew(EKeys::Two))
+        {
+            bGrapple = IsNew(EKeys::One);
+            bTacticalSelected = true;
+            Notify(bGrapple ? TEXT("已选钩爪，瞄准蓝色锚点按 Q") : TEXT("已选强化冲刺，按 Q 使用"));
+        }
+        else
+        {
+            Notify(TEXT("选择战术模块   1  钩爪   /   2  强化冲刺"));
+            FVector Eye, Forward, Up;
+            EyeAndAxes(Eye, Forward, Up);
+            DrawOverlay(Eye, Forward, Up, FString());
+            return;
+        }
+    }
+
     bool bShot = false;
     bool bWavesAdvanced = false;
     TArray<FSeg> SolidsNow;
@@ -617,6 +747,55 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         Yaw = NormalizeAngle(Yaw + MouseDelta.X * Look);
         Pitch = FMath::Max(-78., FMath::Min(78., Pitch + MouseDelta.Y * Look));
 
+        TacticalCooldown = FMath::Max(0., TacticalCooldown - dt);
+        SlideTime = FMath::Max(0., SlideTime - dt);
+        InspectTime = FMath::Max(0., InspectTime - dt);
+        HitFeedbackTime = FMath::Max(0., HitFeedbackTime - dt);
+        DirectionTime = FMath::Max(0., DirectionTime - dt);
+        if (IsNew(EKeys::Four) && BatteryTime <= 0. && Batteries > 0 && Shield < MaxShield)
+        {
+            BatteryTime = 3.;
+            ReloadTime = 0.;
+            Notify(TEXT("正在接入护盾电池，受击或开火会中断"));
+        }
+        if (BatteryTime > 0.)
+        {
+            if (IsNew(EKeys::LeftMouseButton) || IsNew(EKeys::R) || IsNew(EKeys::Q))
+            {
+                BatteryTime = 0.;
+                Notify(TEXT("电池使用中断"));
+            }
+            else if (BatteryTime <= dt)
+            {
+                BatteryTime = 0.;
+                Shield = MaxShield;
+                --Batteries;
+                PlaySound(TEXT("Crystal"), Motion.Position);
+            }
+            else { BatteryTime -= dt; }
+        }
+        const FKey InventoryKeys[] = { EKeys::One, EKeys::Two, EKeys::Three };
+        for (int32 Index = 0; Index < UE_ARRAY_COUNT(InventoryKeys); ++Index)
+        {
+            if (!IsNew(InventoryKeys[Index]) || !LotteryPtr.IsValid()) { continue; }
+            if (Index < 2 && CarriedWeapons.IsValidIndex(Index))
+            {
+                LotteryPtr->Equip(CarriedWeapons[Index]);
+                ReloadTime = 0.;
+            }
+            else if (Index == 2 && InventoryCount() > 0)
+            {
+                LotteryPtr->Equip(FString());
+                Notify(FString::Printf(TEXT("查看任务晶体：%d 颗。靠近空槽按 E。"), InventoryCount()));
+            }
+        }
+        if (IsNew(EKeys::T))
+        {
+            InspectTime = 1.15;
+            Notify(LotteryPtr.IsValid() && !LotteryPtr->Equipped.IsEmpty()
+                ? FString::Printf(TEXT("检视武器  /  %s"), *RewardDisplayName(LotteryPtr->Equipped))
+                : FString::Printf(TEXT("机体检视  /  晶体 %d  /  电池 %d"), InventoryCount(), Batteries));
+        }
         if (ReloadTime > 0.)
         {
             ReloadTime = FMath::Max(0., ReloadTime - dt);
@@ -647,12 +826,68 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         DashCooldown = FMath::Max(0., DashCooldown - dt);
         const FVector2D Axes((IsDown(EKeys::W) ? 1 : 0) - (IsDown(EKeys::S) ? 1 : 0),
                             (IsDown(EKeys::D) ? 1 : 0) - (IsDown(EKeys::A) ? 1 : 0));
-        if (IsNew(EKeys::F) && DashCooldown == 0.)
+        if (IsNew(EKeys::F) && DashCooldown == 0. && DashTime <= 0.)
         {
             DashAxes = Axes.IsNearlyZero() ? FVector2D(1., 0.) : Axes.GetSafeNormal();
             DashTime = DASH_DURATION;
+            DashMultiplier = DASH_SPEED;
             DashCooldown = 2.8;
             PlaySound(TEXT("Bounce"), Motion.Position, 1.5);
+        }
+        if (IsNew(EKeys::Q) && TacticalCooldown <= 0. && !Motion.bPumpFlight)
+        {
+            if (!bGrapple)
+            {
+                DashAxes = Axes.IsNearlyZero() ? FVector2D(1., 0.) : Axes.GetSafeNormal();
+                DashMultiplier = 3.5;
+                DashTime = .52;
+                TacticalCooldown = 7.;
+            }
+            else
+            {
+                FVector Eye, Forward, Up;
+                EyeAndAxes(Eye, Forward, Up);
+                double Best = .80;
+                TOptional<FVector> Landing;
+                for (const FVector& Candidate : GrappleTargets)
+                {
+                    const FVector Delta = Candidate + FVector(0., 0., 38.) - Eye;
+                    if (Delta.Size() > 270. || Delta.Size() < 22.) { continue; }
+                    const double Score = FVector::DotProduct(Delta.GetSafeNormal(), Forward);
+                    if (Score > Best && !BlocksView(Eye, Candidate + FVector(0., 0., 38.), SolidsNow, FString()))
+                    {
+                        Best = Score;
+                        Landing = Candidate;
+                    }
+                }
+                if (Landing.IsSet())
+                {
+                    bool bClear = true;
+                    for (int32 Probe = 1; Probe <= 32 && bClear; ++Probe)
+                    {
+                        const FVector At = PumpLaunchPosition(Motion.Position, Landing.GetValue(), Probe / 32.);
+                        for (const FSeg& Solid : SolidsNow)
+                        {
+                            if (IntersectsBody(At, Solid.Lo, Solid.Hi)) { bClear = false; break; }
+                        }
+                    }
+                    if (bClear)
+                    {
+                        Motion.PumpStart = Motion.Position;
+                        Motion.PumpEnd = Landing.GetValue();
+                        Motion.PumpElapsed = 0.;
+                        Motion.bPumpFlight = true;
+                        TacticalCooldown = 7.;
+                        PlaySound(TEXT("Pulse"), Motion.Position);
+                    }
+                }
+                if (!Motion.bPumpFlight) { Notify(TEXT("瞄准前方可达的蓝色锚点")); }
+            }
+        }
+        if (IsNew(EKeys::LeftControl) && Motion.Grounded && !Axes.IsNearlyZero())
+        {
+            SlideTime = .48;
+            DashAxes = Axes.GetSafeNormal();
         }
         const bool bDashing = DashTime > 0.;
         const int32 Substeps = FMath::Max(1, FMath::CeilToInt(dt / .012));
@@ -661,10 +896,10 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         {
             const FVector Previous = Motion.Position;
             const bool bDashStep = DashTime > 0.;
-            const FVector2D Drive = bDashStep ? DashAxes : Axes * Pace;
+            const FVector2D Drive = bDashStep || SlideTime > 0. ? DashAxes : Axes * Pace;
             const double DashFraction = bDashStep && StepSeconds > 0.
                 ? FMath::Min(DashTime / StepSeconds, 1.) : 0.;
-            const double SpeedScale = FMath::Lerp(1., DASH_SPEED, DashFraction);
+            const double SpeedScale = bDashStep ? FMath::Lerp(1., DashMultiplier, DashFraction) : 1. + SlideTime * 1.55;
             DashTime = FMath::Max(0., DashTime - StepSeconds);
             bool bLaunched = false;
             Motion.Step(StepSeconds, Drive.X, Drive.Y, Yaw, Index == 0 && IsNew(EKeys::SpaceBar), SolidsNow,
@@ -715,9 +950,7 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
                 }
                 if (bHit)
                 {
-                    Stagger = .55;
-                    Health = FMath::Max(0, Health - 20);
-                    Notify(Health ? TEXT("受到攻击，继续移动！") : TEXT("机体停止运转，按 Esc 后选择重来本关。"));
+                    HitPlayer(20, Waves->Crabs[0].Position);
                 }
                 if (bCleared)
                 {
@@ -728,7 +961,8 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
                     Notify(FString::Printf(TEXT("第 %d 波已清除，生命与弹药已补给"), Waves->Wave));
                 }
             }
-            if (bFinalEncounter && Waves.IsValid() && Waves->Crabs[0].Hp == 0 && !bMirrorSeen)
+            UpdateEncounter(dt, SolidsNow);
+            if (bFinalEncounter && Waves.IsValid() && Waves->bBossFight && Waves->Crabs[0].Hp == 0 && !bMirrorSeen)
             {
                 if (ReflectionPanel && ReflectionPanel->IsHidden())
                 {
@@ -741,43 +975,37 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
                 const FString TargetName = Target(Eye, Forward, SolidsNow);
                 if (IsNew(EKeys::E) && !bShot)
                 {
-                    Interact(TargetName);
-                }
-                else if (IsNew(EKeys::Q) && Level.bFinalLevel && InventoryCount() > 0)
-                {
-                    int32 Socket = INDEX_NONE;
-                    double BestDistance = FMath::Square(85.);
-                    const FVector Feet = Motion.Position;
-                    // Both sockets sit on the same open workbench. Allow installation from its top without precise aim.
-                    if (Feet.Z >= 88. && Feet.Z <= 117. && Feet.X >= -146. && Feet.X <= 186. &&
-                        Feet.Y >= -83. && Feet.Y <= 139.)
+                    const FString Socket = NearbySocket();
+                    if (!Socket.IsEmpty() && (TargetName.IsEmpty() || TargetName.StartsWith(TEXT("Socket"))))
                     {
-                        for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
-                        {
-                            if (CrystalInstalled[Index]) { continue; }
-                            const double Distance = FVector::DistSquared2D(Feet, BenchPoint(Level.Sockets[Index]));
-                            if (Distance < BestDistance)
-                            {
-                                Socket = Index;
-                                BestDistance = Distance;
-                            }
-                        }
+                        const int32 Aimed = ParseTargetIndex(TargetName, TEXT("Socket"), 0);
+                        Interact(CrystalInstalled.IsValidIndex(Aimed) && !CrystalInstalled[Aimed] ? TargetName : Socket);
                     }
-                    if (Socket != INDEX_NONE)
-                    {
-                        Interact(Socket == 0 ? FString(TEXT("Socket")) : FString::Printf(TEXT("Socket%d"), Socket));
-                    }
-                    else
-                    {
-                        Notify(TEXT("登上工作台，走近绿色插槽后按 Q。"));
-                    }
+                    else { Interact(TargetName); }
                 }
                 if (IsNew(EKeys::H))
                 {
+                    ++HintStage;
+                    if (IsDown(EKeys::LeftControl))
+                    {
+                        Orientation = Level.Initial;
+                        for (int32 Index = 0; Index < Orientation.Num(); ++Index) { UpdateMirror(Index); }
+                        if (bEmitterActive) { RefreshBeam(); }
+                        Notify(TEXT("镜面已复位，保留晶体与已点亮的接收器"));
+                    }
+                    else if (bInstalled && LevelNumber > 1 && HintStage >= 2)
+                    {
+                        Notify(LevelNumber == 2
+                            ? TEXT("从 1 号镜引光，沿北缘找到分流镜，等一侧亮起后切换")
+                            : TEXT("先亮北路，再各旋转 1、2 号镜；等南路信号稳定"));
+                    }
+                    else
+                    {
                     const int32 HintIndex = bInstalled ? 2 : (InventoryCount() > 0 || InstalledCrystalCount() > 0) ? 1 : 0;
                     if (Level.Hints.IsValidIndex(HintIndex))
                     {
                         Notify(Level.Hints[HintIndex]);
+                    }
                     }
                 }
             }
@@ -809,8 +1037,7 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         }
         if (LotteryPtr->State == TEXT("ready"))
         {
-            if (Waves.IsValid() && LotteryPtr->Held.Contains(LotteryPtr->Reward) && !bFinalEncounter &&
-                (!Level.bFinalLevel || !bBoxWaveQueued))
+            if (LevelNumber == 1 && Waves.IsValid() && LotteryPtr->Held.Contains(LotteryPtr->Reward) && !bBoxWaveQueued)
             {
                 Waves->Queue();
                 bBoxWaveQueued = true;
@@ -828,7 +1055,7 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
     {
         Story->Update(dt);
     }
-    if (bWon && !bSelfTestMode && !bResultsShown)
+    if (bWon && (!bSelfTestMode || bTravelAudit) && !bResultsShown)
     {
         WinTime += dt;
     }
@@ -851,7 +1078,7 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
         const double Kick = bHasWeaponFx ? WeaponFx.Kick(LotteryPtr->Equipped) : 0.;
         const double ReloadPose = ReloadTime > 0. && ReloadWeapon == LotteryPtr->Equipped
             ? FMath::Sin(PI * FMath::Clamp(ReloadTime / 1.2, 0., 1.))
-            : 0.;
+            : .55 * FMath::Sin(PI * FMath::Clamp(InspectTime / 1.15, 0., 1.));
         LotteryPtr->DrawHeld(bEnded ? 0. : dt, Eye, Forward, Up, Yaw, Pitch, bMoving, Kick, ReloadPose);
         if (bShot && !bEnded)
         {
@@ -870,9 +1097,18 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
     }
     DrawOverlay(Eye, Forward, Up, TargetName);
 
-    if (bWon && !bSelfTestMode && !bResultsShown && WinTime >= .12)
+    if (bWon && (!bSelfTestMode || bTravelAudit) && !bResultsShown && WinTime >= .12)
     {
-        ShowResultsMenu();
+        if (LevelNumber < NumLevels())
+        {
+            Handoff.Level = LevelNumber + 1;
+            Handoff.Weapons = CarriedWeapons;
+            Handoff.Equipped = LotteryPtr.IsValid() ? LotteryPtr->Equipped : FString();
+            Handoff.bGrapple = bGrapple;
+            bResultsShown = true;
+            OpenLevelForLevel(LevelNumber + 1);
+        }
+        else { ShowResultsMenu(); }
     }
 }
 
@@ -904,6 +1140,12 @@ void AAfterglowWorkshop::ResetSession()
     Motion.Position = Level.Spawn;
     Yaw = Level.StartYaw;
     Pitch = Level.StartPitch;
+    if (bArrivedByCorridor)
+    {
+        Motion.Position = FVector(-269., 60., 0.);
+        Yaw = 0.;
+        Pitch = 0.;
+    }
     Orientation = Level.Initial;
     Orientation.SetNum(Level.Mirrors.Num());
     ReceiverPowered.Init(false, Level.Receivers.Num());
@@ -918,6 +1160,19 @@ void AAfterglowWorkshop::ResetSession()
     OpenBoxes.Reset();
     Stagger = 0.;
     Health = MAX_HEALTH;
+    Shield = MaxShield;
+    Batteries = 2;
+    BatteryTime = 0.;
+    TacticalCooldown = SlideTime = InspectTime = 0.;
+    HitFeedbackTime = DirectionTime = 0.;
+    HintStage = 0;
+    BossIntroTime = 0.;
+    bEliteStarted = false;
+    for (AActor* Crystal : BattleCrystals) { if (Crystal) { Crystal->SetActorHiddenInGame(true); } }
+    if (AttackMarker) { AttackMarker->SetActorHiddenInGame(true); }
+    if (IntroGate) { IntroGate->SetActorLocation(FVector(252., 55., 48.)); }
+    if (IntroSilhouette) { IntroSilhouette->SetActorHiddenInGame(true); }
+    for (AActor* Cache : AmmoCaches) { if (Cache) { Cache->SetActorHiddenInGame(false); } }
     if (bHasWeaponFx)
     {
         WeaponFx.Reset();
@@ -962,7 +1217,7 @@ void AAfterglowWorkshop::ResetSession()
     if (AActor* Actor = GetActorByLabel(TEXT("HiddenCrystal"))) { Actor->SetActorHiddenInGame(true); }
     for (int32 Index = 1; Index < Level.Sockets.Num(); ++Index)
     {
-        if (AActor* Actor = GetActorByLabel(LooseCrystalLabel(Index))) { Actor->SetActorHiddenInGame(false); }
+        if (AActor* Actor = GetActorByLabel(LooseCrystalLabel(Index))) { Actor->SetActorHiddenInGame(true); }
     }
     for (const FNamedPoint& Box : BOXES)
     {
@@ -977,6 +1232,7 @@ void AAfterglowWorkshop::ResetSession()
     if (LotteryPtr.IsValid())
     {
         LotteryPtr->Reset();
+        ApplyArrivalLoadout();
         if (LotteryPtr->Cap)
         {
             SetLidCollider(TEXT("SampleBox"), FixtureBounds(LotteryPtr->Cap, TEXT("SampleBox")));
@@ -1148,14 +1404,14 @@ void AAfterglowWorkshop::StoryBeat(const TCHAR* Beat)
 
 void AAfterglowWorkshop::EyeAndAxes(FVector& Eye, FVector& Forward, FVector& Up) const
 {
-    SplitCone(Eye, Forward, Up, Yaw, Pitch, Motion.Position);
+    SplitCone(Eye, Forward, Up, Yaw, Pitch, Motion.Position - FVector(0., 0., 8. * FMath::Min(1., SlideTime * 4.)));
 }
 
 bool AAfterglowWorkshop::FinishAtExit(const FVector& PreviousPos)
 {
     const FVector Before = PreviousPos;
     const FVector Pos = Motion.Position;
-    const double ExitX = Level.DoorCenter.X - Level.DoorSize.X / 2.;
+    const double ExitX = LevelNumber < NumLevels() ? 408. : Level.DoorCenter.X - Level.DoorSize.X / 2.;
     if (!bUnlocked || !(Before.X < ExitX && ExitX <= Pos.X))
     {
         return false;
@@ -1201,10 +1457,76 @@ void AAfterglowWorkshop::BuildStoryProps()
         }
         return Actor;
     };
-    const FVector CachePositions[] = { FVector(123., -166., 7.), FVector(-195., 87., 7.), FVector(224., -76., 7.) };
+    const FVector CachePositions[] = { FVector(123., -166., 7.), FVector(-195., 87., 7.), FVector(236., -66., 71.) };
     SupplyCache = SpawnProp(CachePositions[LevelNumber - 1], FVector(.16, .12, .12), Amber);
+    auto SetPickupMesh = [this](AActor* Actor, const TCHAR* Path, double Size)
+    {
+        AStaticMeshActor* Pickup = Cast<AStaticMeshActor>(Actor);
+        UStaticMesh* Asset = LoadAsset<UStaticMesh>(Path);
+        if (!Pickup || !Asset) { return; }
+        const FVector Center = Actor->GetActorLocation();
+        const double Scale = Size / FMath::Max(Asset->GetBounds().BoxExtent.GetMax() * 2., .01);
+        Pickup->GetStaticMeshComponent()->SetStaticMesh(Asset);
+        Actor->SetActorScale3D(FVector(Scale));
+        FVector Origin, Extent;
+        Actor->GetActorBounds(false, Origin, Extent);
+        Actor->SetActorLocation(Actor->GetActorLocation() + Center - Origin);
+    };
+    SetPickupMesh(SupplyCache, TEXT("/Game/ReactorRoom_Demo/Meshes/CRM_Reactor_Canister_01.CRM_Reactor_Canister_01"), 17.);
+    if (LevelNumber > 1)
+    {
+        for (FVector Location : { FVector(167., -126., 8.), FVector(-174., -235., 8.) })
+        {
+            AActor* Cache = SpawnProp(Location, FVector(.14, .07, .04), Rest);
+            SetPickupMesh(Cache, TEXT("/Game/M1911/Meshes/NonRigged_M1911_Magazine.NonRigged_M1911_Magazine"), 16.);
+            AmmoCaches.Add(Cache);
+        }
+    }
+    GrappleTargets = { FVector(153., 20., 92.) };
+    if (LevelNumber > 1)
+    {
+        GrappleTargets.Add(LevelNumber == 2 ? FVector(215., -148., 62.) : FVector(236., -66., 62.));
+        UStaticMesh* PrizeMesh = LoadAsset<UStaticMesh>(TEXT("/Engine/BasicShapes/Cone.Cone"));
+        for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
+        {
+            AActor* Crystal = SpawnProp(FVector::ZeroVector, FVector(.09, .09, .17),
+                LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_Crystal.M_Crystal")));
+            if (AStaticMeshActor* MeshActor = Cast<AStaticMeshActor>(Crystal))
+            {
+                if (PrizeMesh) { MeshActor->GetStaticMeshComponent()->SetStaticMesh(PrizeMesh); }
+                Crystal->SetActorHiddenInGame(true);
+            }
+            BattleCrystals.Add(Crystal);
+            AActor* Line = SpawnProp(FVector::ZeroVector, FVector(.1, .01, .01), LensAmber);
+            if (Line) { Line->SetActorHiddenInGame(true); }
+            EliteAimLines.Add(Line);
+        }
+    }
+    for (const FVector& Target : GrappleTargets)
+    {
+        SpawnProp(Target + FVector(0., 0., 37.), FVector(.10, .10, .045), Mint);
+    }
     if (Level.bFinalLevel)
     {
+        IntroGate = SpawnProp(FVector(252., 55., 48.), FVector(.08, .71, .96), Rest);
+        IntroSilhouette = SpawnProp(FVector(269., 55., 22.), FVector(.56, .46, .36), Rest);
+        if (AStaticMeshActor* Silhouette = Cast<AStaticMeshActor>(IntroSilhouette))
+        {
+            if (UStaticMesh* Shape = LoadAsset<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere")))
+            {
+                Silhouette->GetStaticMeshComponent()->SetStaticMesh(Shape);
+            }
+            IntroSilhouette->SetActorHiddenInGame(true);
+        }
+        AttackMarker = SpawnProp(FVector::ZeroVector, FVector(1.1, 1.1, .004), LensAmber);
+        if (AStaticMeshActor* Marker = Cast<AStaticMeshActor>(AttackMarker))
+        {
+            if (UStaticMesh* Disk = LoadAsset<UStaticMesh>(TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
+            {
+                Marker->GetStaticMeshComponent()->SetStaticMesh(Disk);
+            }
+            AttackMarker->SetActorHiddenInGame(true);
+        }
         ReflectionPanel = SpawnProp(FVector(310., 21., 35.), FVector(.035, .32, .54),
             LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_Workshop_mirror.M_Workshop_mirror")));
     }
@@ -1216,7 +1538,8 @@ void AAfterglowWorkshop::BeginFinalEncounter()
     bFinalEncounter = true;
     if (!Waves.IsValid()) { return; }
 
-    Waves->StartBoss(FVector(214., 55., 0.));
+    BossIntroTime = bSelfTestMode ? .01 : 2.8;
+    Waves->Reset();
     if (LotteryPtr.IsValid() && LotteryPtr->Equipped.IsEmpty())
     {
         LotteryPtr->Equip(TEXT("M1911"));
@@ -1227,13 +1550,29 @@ void AAfterglowWorkshop::BeginFinalEncounter()
     PlaySound(TEXT("Door"), Level.DoorCenter, 1.25);
     ReserveAmmo.FindOrAdd(TEXT("M1911")) = 96;
     ReserveAmmo.FindOrAdd(TEXT("RayGun")) = 64;
-    Notify(TEXT("双路信号恢复。巨蟹已出现在东侧出口前，护甲打开时射击。"));
+    Notify(TEXT("东侧闸门异常。警报响起，里面有东西在移动。"));
 }
 
 FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, const TArray<FSeg>& SolidList)
 {
     TMap<FString, FVector> Targets;
     if (SupplyCache && !bCacheFound) { Targets.Add(TEXT("SupplyCache"), SupplyCache->GetActorLocation()); }
+    for (int32 Index = 0; Index < AmmoCaches.Num(); ++Index)
+    {
+        AActor* Cache = AmmoCaches[Index];
+        if (Cache && !Cache->IsHidden())
+        {
+            Targets.Add(FString::Printf(TEXT("AmmoCache%d"), Index), Cache->GetActorLocation());
+        }
+    }
+    for (int32 Index = 0; Index < BattleCrystals.Num(); ++Index)
+    {
+        AActor* Crystal = BattleCrystals[Index];
+        if (Crystal && !Crystal->IsHidden() && !CollectedSources.Contains(Index))
+        {
+            Targets.Add(FString::Printf(TEXT("Crystal%d"), Index), Crystal->GetActorLocation());
+        }
+    }
     if (ReflectionPanel && !ReflectionPanel->IsHidden() && !bMirrorSeen)
     {
         Targets.Add(TEXT("ReflectionPanel"), ReflectionPanel->GetActorLocation());
@@ -1263,7 +1602,8 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
     for (const FNamedPoint& Box : BOXES)
     {
         const FString Name(Box.Name);
-        if (Name == TEXT("SampleBox") && Level.bFinalLevel && CollectedSources.Contains(0)) { continue; }
+        if (LevelNumber > 1 && Name != TEXT("SampleBox")) { continue; }
+        if (Name == TEXT("SampleBox") && LevelNumber == 1 && CollectedSources.Contains(0)) { continue; }
         if (!OpenBoxes.Contains(Name)) { Targets.Add(Name, Box.Pos); }
     }
     if (bNightWatch)
@@ -1278,11 +1618,11 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
             Targets.Add(TEXT("LotteryOffer"), FVector(-58., 186., 191.));
         }
     }
-    else if (OpenBoxes.Contains(TEXT("SampleBox")) && !CollectedSources.Contains(0) && Level.CrystalPickups.Num())
+    else if (LevelNumber == 1 && OpenBoxes.Contains(TEXT("SampleBox")) && !CollectedSources.Contains(0) && Level.CrystalPickups.Num())
     {
         Targets.Add(TEXT("Crystal"), Level.CrystalPickups[0]);
     }
-    for (int32 Index = 1; Index < Level.CrystalPickups.Num(); ++Index)
+    for (int32 Index = 1; LevelNumber == 1 && Index < Level.CrystalPickups.Num(); ++Index)
     {
         if (!CollectedSources.Contains(Index))
         {
@@ -1327,6 +1667,11 @@ FString AAfterglowWorkshop::Target(const FVector& Eye, const FVector& Forward, c
 void AAfterglowWorkshop::PickUpCrystal(int32 Index)
 {
     if (!Level.CrystalPickups.IsValidIndex(Index) || CollectedSources.Contains(Index)) { return; }
+    if (LevelNumber > 1)
+    {
+        if (!BattleCrystals.IsValidIndex(Index) || !BattleCrystals[Index] || BattleCrystals[Index]->IsHidden()) { return; }
+        BattleCrystals[Index]->SetActorHiddenInGame(true);
+    }
     CollectedSources.Add(Index);
     PlaySound(TEXT("Crystal"), Level.CrystalPickups[Index]);
     StoryBeat(TEXT("crystal"));
@@ -1341,17 +1686,28 @@ void AAfterglowWorkshop::PickUpCrystal(int32 Index)
 void AAfterglowWorkshop::Interact(const FString& TargetName)
 {
     if (TargetName.IsEmpty()) { return; }
+    const int32 AmmoIndex = ParseTargetIndex(TargetName, TEXT("AmmoCache"), -1);
+    if (AmmoCaches.IsValidIndex(AmmoIndex) && AmmoCaches[AmmoIndex] && !AmmoCaches[AmmoIndex]->IsHidden())
+    {
+        AmmoCaches[AmmoIndex]->SetActorHiddenInGame(true);
+        ReserveAmmo.FindOrAdd(TEXT("M1911")) = FMath::Min(96, ReserveAmmo.FindRef(TEXT("M1911")) + 24);
+        ReserveAmmo.FindOrAdd(TEXT("RayGun")) = FMath::Min(64, ReserveAmmo.FindRef(TEXT("RayGun")) + 16);
+        PlaySound(TEXT("Latch"), AmmoCaches[AmmoIndex]->GetActorLocation());
+        Notify(TEXT("已回收备用弹匣"));
+        return;
+    }
     if (TargetName == TEXT("SupplyCache") && !bCacheFound)
     {
         bCacheFound = true;
-        Health = FMath::Min(MAX_HEALTH, Health + 40);
+        Batteries = FMath::Min(MaxBatteries, Batteries + 1);
+        Health = FMath::Min(MAX_HEALTH, Health + 25);
         ReserveAmmo.FindOrAdd(TEXT("M1911")) = FMath::Min(96, ReserveAmmo.FindRef(TEXT("M1911")) + 24);
         ReserveAmmo.FindOrAdd(TEXT("RayGun")) = FMath::Min(64, ReserveAmmo.FindRef(TEXT("RayGun")) + 16);
         if (SupplyCache) { SupplyCache->SetActorHiddenInGame(true); }
-        Notify(TEXT("找到隐藏补给，恢复机体并补充备用弹药。"));
+        Notify(TEXT("找到补给，获得护盾电池和备用弹药。"));
         return;
     }
-    if (TargetName == TEXT("ReflectionPanel") && bFinalEncounter && (!Waves.IsValid() || Waves->Crabs[0].Hp == 0))
+    if (TargetName == TEXT("ReflectionPanel") && bFinalEncounter && Waves.IsValid() && Waves->bBossFight && Waves->Crabs[0].Hp == 0)
     {
         bMirrorSeen = true;
         bUnlocked = true;
@@ -1374,14 +1730,22 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
             Notify(TEXT("请离开箱盖，再打开补给箱。"));
             return;
         }
-        if (Level.bFinalLevel && CollectedSources.Contains(0))
-        {
-            Notify(TEXT("箱内晶体已领取，前往工作台。"));
-            return;
-        }
         if (LotteryPtr->State != TEXT("closed")) { return; }
-        // Once the tower has issued its weapon, every draw until collection is the quest crystal.
-        LotteryPtr->Start(Level.bFinalLevel && LotteryPtr->DrawCount > 0 ? FString(TEXT("Crystal")) : FString());
+        if (LevelNumber > 1)
+        {
+            if (FMath::RandRange(0, 2) != 0)
+            {
+                PlaySound(TEXT("Latch"), FVector(-58., 190., 179.));
+                Notify(TEXT("补给箱里没有常规物资"));
+                return;
+            }
+            LotteryPtr->Start(TEXT("Teddy"));
+        }
+        else
+        {
+            if (CollectedSources.Contains(0)) { return; }
+            LotteryPtr->Start(LotteryPtr->DrawCount > 0 ? FString(TEXT("Crystal")) : FString());
+        }
         StoryBeat(TEXT("box"));
         PlaySound(TEXT("Latch"), FVector(-58., 190., 179.));
         Notify(TEXT("补给箱正在运转……"));
@@ -1396,6 +1760,7 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
         }
         else if (LotteryPtr->Held.Contains(Reward))
         {
+            CarriedWeapons.AddUnique(Reward);
             LotteryPtr->Equip(Reward);
             PlaySound(TEXT("Latch"), FVector(-58., 190., 179.));
             Notify(FString::Printf(TEXT("已装备 %s  /  鼠标左键射击"), *RewardDisplayName(Reward)));
@@ -1404,7 +1769,7 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
         {
             PlaySound(TEXT("Latch"), FVector(-58., 190., 179.));
             Notify(Reward == TEXT("Teddy")
-                ? TEXT("找到一只玩具熊。再次开箱寻找晶体。")
+                ? TEXT("失物招领 07：又有人把熊藏进箱子。下次值班，还给样本库管理员。")
                 : TEXT("补给箱的晶体已领取。"));
         }
     }
@@ -1677,7 +2042,8 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (bFinalEncounter)
     {
-        Objective = Waves.IsValid() && Waves->Crabs[0].Hp > 0
+        Objective = BossIntroTime > 0. ? TEXT("东侧闸门警报  /  准备接敌") :
+            Waves.IsValid() && Waves->Crabs[0].Hp > 0
             ? (Waves->IsBossShielded() ? TEXT("巨蟹护甲闭合  /  按 F 闪避") : TEXT("护甲已打开  /  射击巨蟹"))
             : TEXT("查看走廊入口旁的检修镜");
     }
@@ -1707,15 +2073,20 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     else if (InventoryCount() > 0)
     {
         Objective = FString::Printf(TEXT("携带 %d 颗  /  已装 %d/%d  /  %s"), InventoryCount(), InstalledCrystalCount(),
-                                    Level.Sockets.Num(), Level.bFinalLevel ? TEXT("在台面靠近绿标按 Q 安装") : TEXT("对准空槽按 E"));
+                                    Level.Sockets.Num(), Level.bFinalLevel ? TEXT("在台面靠近绿标按 E 安装") : TEXT("对准空槽按 E"));
     }
-    else if (Level.bFinalLevel && !CollectedSources.Contains(1))
+    else if (LevelNumber > 1)
     {
-        Objective = TEXT("寻找工作台前侧发光底座上的晶体");
+        Objective = TEXT("清除检修区精英  /  回收掉落晶体");
     }
     else
     {
         Objective = TEXT("前往北侧样本箱  /  首次取武器，再次取晶体");
+    }
+    if (!bTacticalSelected) { Objective = TEXT("选择战术模块   1  钩爪   /   2  强化冲刺"); }
+    else if (LevelNumber > 1 && bInstalled && !bFinalEncounter && !bUnlocked)
+    {
+        Objective += FString::Printf(TEXT("  [%d/%d]"), NumReceiversPowered(), Level.Receivers.Num());
     }
     if (Path.Num() > 0 && !(bUnlocked || bWon))
     {
@@ -1723,7 +2094,11 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
 
     FString Action;
-    if (TargetName == TEXT("SupplyCache"))
+    if (TargetName.StartsWith(TEXT("AmmoCache")))
+    {
+        Action = TEXT("E  拾取备用弹匣");
+    }
+    else if (TargetName == TEXT("SupplyCache"))
     {
         Action = TEXT("E  回收隐藏补给");
     }
@@ -1794,7 +2169,22 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
         }
     }
 
-    const FString NoteText = NoteTime > 0. ? Note : FString(TEXT("H  提示    Esc  暂停"));
+    const FString NoteText = NoteTime > 0. ? Note : FString(TEXT("H  分级提示    Ctrl+H  镜面复位    Esc  暂停"));
+    if (HudShield.IsValid()) { HudShield->SetPercent(float(Shield) / MaxShield); }
+    if (HudBattery.IsValid()) { HudBattery->SetPercent(BatteryTime > 0. ? float(1. - BatteryTime / 3.) : 0.f); }
+    if (HudTactical.IsValid()) { HudTactical->SetPercent(float(1. - TacticalCooldown / 7.)); }
+    if (HudCombat.IsValid())
+    {
+        FString Combat;
+        if (Waves.IsValid() && Waves->bBossFight && Waves->Crabs[0].Hp > 0)
+        {
+            Combat = Waves->IsBossShielded() ? TEXT("守塔巨蟹 · 护甲闭合   ") : TEXT("守塔巨蟹 · 核心暴露   ");
+        }
+        if (HitFeedbackTime > 0.) { Combat += HitFeedback; }
+        if (DirectionTime > 0.) { Combat += FString::Printf(TEXT("   受击 %s"), *DamageDirection); }
+        if (Waves.IsValid() && Waves->IsSlamWarning()) { Combat += TEXT("   离开下砸区域"); }
+        HudCombat->SetText(FText::FromString(Combat));
+    }
     if (HudHealth.IsValid()) { HudHealth->SetPercent(float(Health) / MAX_HEALTH); }
     if (HudDash.IsValid()) { HudDash->SetPercent(float(1. - DashCooldown / 2.8)); }
     if (HudBoss.IsValid())
@@ -1810,7 +2200,11 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
             : FString::Printf(TEXT("%s   %02d / %02d"), *RewardDisplayName(Weapon), Ammo.FindRef(Weapon), ReserveAmmo.FindRef(Weapon));
         HudReadout->SetText(FText::FromString(WeaponReadout +
             (ReloadTime > 0. ? TEXT("\n换弹中") : TEXT("\nR  换弹")) +
-            (bCacheFound ? TEXT("    补给已回收") : TEXT(""))));
+            FString::Printf(TEXT("   4 电池 ×%d%s"), Batteries, BatteryTime > 0. ? TEXT("  充能中") : TEXT(""))));
+    }
+    if (Action.IsEmpty() && !NearbySocket().IsEmpty())
+    {
+        Action = TEXT("E  安装至最近的空槽");
     }
     FString Prompt = Action;
     if (!NoteText.IsEmpty())
@@ -2343,30 +2737,47 @@ void AAfterglowWorkshop::RunSelfTest()
             StepTick(.016, TSet<FKey>{ EKeys::E }, {}, FVector2D::ZeroVector);
             StepTick(.016, {}, {}, FVector2D::ZeroVector);
         };
-        if (Level.bFinalLevel)
+        Check(Waves.IsValid() && InventoryCount() == 0, TEXT("campaign.crystals_locked_before_combat"));
+        UpdateEncounter(.016, Solids());
+        Check(Waves.IsValid() && Waves->bEliteEncounter && Waves->EliteCount == Config.Sockets.Num(),
+              TEXT("campaign.elite_spawn"));
+        if (Waves.IsValid())
         {
-            AActor* Loose = GetActorByLabel(LooseCrystalLabel(1));
-            FVector Center, Extent;
-            if (Loose) { Loose->GetActorBounds(false, Center, Extent); }
-            Check(Loose && !Loose->IsHidden() && Center.Equals(Config.CrystalPickups[1], .5) && Center.Z - Extent.Z > 97.,
-                  TEXT("campaign.sample_above_table"));
-            UseAt(FVector(-39., -60., 92.), Config.CrystalPickups[1], TEXT("Crystal1"));
-            Check(InventoryCount() == 1 && Loose && Loose->IsHidden(), TEXT("campaign.table_pickup"));
-        }
-        if (LotteryPtr.IsValid())
-        {
-            const FVector ShelfFeet(-59., 159., 160.);
-            for (int32 Draw = 0; Draw < 2; ++Draw)
+            const int32 ShieldBefore = Shield;
+            const FVector Guard = Waves->Crabs[0].Position;
+            const FVector PlayerInLane = Guard + FVector(0., -51., 0.);
+            const TArray<FSeg> EmptyLane;
+            bool bCleared = false;
+            for (int32 Frame = 0; Frame < 34; ++Frame)
             {
-                UseAt(ShelfFeet, FVector(-58., 190., 179.), TEXT("SampleBox"));
-                // Advance through the same update path as the normal game, including the wave gate.
-                for (int32 Frame = 0; Frame < 30; ++Frame) { StepTick(.08, {}, {}, FVector2D::ZeroVector); }
-                if (Level.bFinalLevel && Draw == 1)
+                Waves->Step(.05, PlayerInLane, EmptyLane, false, bCleared);
+            }
+            Check(Shield < ShieldBefore && Health == MAX_HEALTH, TEXT("campaign.elite_burst_absorbed_by_shield"));
+            Shield = MaxShield;
+            Stagger = 0.;
+            // Exercise the actual damage and drop path. Install in the opposite order from collection.
+            for (int32 Index = Waves->EliteCount - 1; Index >= 0; --Index)
+            {
+                Waves->Damage(Index, true);
+                Check(Waves->Crabs[Index].Armor == 1 && HitFeedback.StartsWith(TEXT("打甲")),
+                      *FString::Printf(TEXT("campaign.elite%d_armor_hit"), Index));
+                Waves->Damage(Index, true);
+                Check(Waves->Crabs[Index].Armor == 0 && Waves->Crabs[Index].Hp == 5 && HitFeedback.StartsWith(TEXT("破甲")),
+                      *FString::Printf(TEXT("campaign.elite%d_break"), Index));
+                Waves->Damage(Index, true);
+                Check(Waves->Crabs[Index].Hp == 3 && HitFeedback.StartsWith(TEXT("爆头")),
+                      *FString::Printf(TEXT("campaign.elite%d_headshot"), Index));
+                Waves->Damage(Index, true);
+                Waves->Damage(Index, true);
+                UpdateEncounter(.016, Solids());
+                AActor* Drop = BattleCrystals.IsValidIndex(Index) ? BattleCrystals[Index] : nullptr;
+                Check(Drop && !Drop->IsHidden() && Waves->Crabs[Index].Hp == 0,
+                      *FString::Printf(TEXT("campaign.elite%d_crystal_drop"), Index));
+                if (Drop && !Drop->IsHidden())
                 {
-                    Check(LotteryPtr->Reward == TEXT("Crystal") && bBoxWaveQueued, TEXT("campaign.guaranteed_crystal_single_wave"));
+                    const FVector Aim = Drop->GetActorLocation();
+                    UseAt(Aim + FVector(0., -23., -12.), Aim, FString::Printf(TEXT("Crystal%d"), Index));
                 }
-                UseAt(ShelfFeet, FVector(-58., 186., 191.), TEXT("LotteryOffer"));
-                LotteryPtr->Update(1.);
             }
         }
         Check(InventoryCount() == Config.Sockets.Num(), TEXT("campaign.all_sources_collected"));
@@ -2374,17 +2785,39 @@ void AAfterglowWorkshop::RunSelfTest()
         Check(CrystalInstalled[0], TEXT("campaign.north_installed"));
         if (Level.bFinalLevel)
         {
-            UseAt(FVector(53., 69., 92.), BenchPoint(Config.Sockets[0]), TEXT("Socket"));
-            Check(InventoryCount() == 1, TEXT("campaign.occupied_slot_preserves_inventory"));
-            Interact(TEXT("SampleBox"));
-            Check(LotteryPtr.IsValid() && LotteryPtr->State == TEXT("closed") && LotteryPtr->DrawCount == 2,
-                  TEXT("campaign.sample_box_stops_after_crystal"));
             Motion.Position = FVector(56., -22., 92.);
-            Yaw = -90.;   // Deliberately aim away from the slot.
+            Yaw = -90.;
             Pitch = 0.;
-            StepTick(.016, TSet<FKey>{ EKeys::Q }, {}, FVector2D::ZeroVector);
+            StepTick(.016, TSet<FKey>{ EKeys::E }, {}, FVector2D::ZeroVector);
             StepTick(.016, {}, {}, FVector2D::ZeroVector);
-            Check(CrystalInstalled[1] && InventoryCount() == 0, TEXT("campaign.south_installed"));
+            Check(CrystalInstalled[1] && InventoryCount() == 0, TEXT("campaign.south_installed_by_proximity"));
+        }
+        Shield = 5;
+        StepTick(.016, TSet<FKey>{ EKeys::Four }, {}, FVector2D::ZeroVector);
+        for (int32 Frame = 0; Frame < 40; ++Frame) { StepTick(.08, {}, {}, FVector2D::ZeroVector); }
+        Check(Shield == MaxShield && Batteries == 1, TEXT("campaign.battery_refills_and_spends"));
+        if (Level.bFinalLevel)
+        {
+            const FVector OpenFloor(193., -62., 0.);
+            Motion.Position = OpenFloor;
+            Motion.VerticalSpeed = 0.;
+            Yaw = 180.;
+            bGrapple = false;
+            StepTick(.016, TSet<FKey>{ EKeys::Q }, {}, FVector2D::ZeroVector);
+            Check(TacticalCooldown > 0. && DashMultiplier > DASH_SPEED, TEXT("campaign.tactical_dash_input"));
+            DashTime = 0.;
+            TacticalCooldown = 0.;
+            StepTick(.016, {}, {}, FVector2D::ZeroVector);
+            Motion.Position = FVector(235., -16., 0.);
+            Motion.VerticalSpeed = 0.;
+            const FVector Look = GrappleTargets.Last() + FVector(0., 0., 38.) - FVector(235., -16., EYE_HEIGHT);
+            Yaw = Look.Rotation().Yaw;
+            Pitch = Look.Rotation().Pitch;
+            bGrapple = true;
+            StepTick(.016, TSet<FKey>{ EKeys::Q }, {}, FVector2D::ZeroVector);
+            Check(Motion.bPumpFlight && TacticalCooldown > 0., TEXT("campaign.grapple_input_and_clear_arc"));
+            for (int32 Frame = 0; Frame < 20; ++Frame) { StepTick(.05, {}, {}, FVector2D::ZeroVector); }
+            Check(Motion.Position.Equals(GrappleTargets.Last(), 1.), TEXT("campaign.grapple_safe_landing"));
         }
         Check(AllCrystalsInstalled(), TEXT("campaign.crystals_installed"));
 
@@ -2468,13 +2901,19 @@ void AAfterglowWorkshop::RunSelfTest()
         }
         if (Level.bFinalLevel)
         {
-            Check(bFinalEncounter && !bUnlocked && Waves.IsValid() && Waves->Crabs[0].Hp == 18,
-                  TEXT("campaign.boss_gate"));
+            Check(bFinalEncounter && !bUnlocked && Waves.IsValid() && !Waves->bBossFight && BossIntroTime > 0.,
+                  TEXT("campaign.boss_intro_gate"));
+            UpdateEncounter(.05, Solids());
+            Check(Waves.IsValid() && Waves->bBossFight && Waves->Crabs[0].Hp == 18,
+                  TEXT("campaign.boss_after_intro"));
             if (Waves.IsValid())
             {
                 bool bCleared = false;
-                Waves->Step(2.2, Motion.Position, Solids(), false, bCleared);
-                for (int32 Hit = 0; Hit < 18; ++Hit) { Waves->Damage(0); }
+                Waves->Step(2.5, Motion.Position, Solids(), false, bCleared);
+                Check(Waves->IsSlamWarning() && Waves->IsInsideSlam(Waves->SlamCenter) &&
+                      !Waves->IsInsideSlam(Waves->SlamCenter + FVector(FCrabWaves::SlamRadius + 1., 0., 0.)),
+                      TEXT("campaign.boss_slam_radius"));
+                for (int32 Hit = 0; Hit < 11; ++Hit) { Waves->Damage(0, true); }
                 StepTick(.016, {}, {}, FVector2D::ZeroVector);
                 Check(!bUnlocked && ReflectionPanel && !ReflectionPanel->IsHidden(), TEXT("campaign.mirror_unlock"));
                 if (ReflectionPanel) { UseAt(FVector(275., 22., 0.), ReflectionPanel->GetActorLocation(), TEXT("ReflectionPanel")); }
@@ -2485,7 +2924,7 @@ void AAfterglowWorkshop::RunSelfTest()
         const double ExitX = Level.DoorCenter.X - Level.DoorSize.X / 2.;
         Motion.Position = FVector(ExitX - 45., Level.DoorCenter.Y, 0.);
         Yaw = 0.;
-        for (int32 Frame = 0; Frame < 70 && !bWon; ++Frame)
+        for (int32 Frame = 0; Frame < 105 && !bWon; ++Frame)
         {
             StepTick(1. / 60., TSet<FKey>{ EKeys::W }, TSet<FKey>(), FVector2D::ZeroVector);
         }
@@ -2586,8 +3025,8 @@ void AAfterglowWorkshop::RunSelfTest()
 
     ResetSession();
     bUnlocked = true;
-    Motion.Position = FVector(EXIT_THRESHOLD + 2., 60., 10.);
-    const bool bExited = FinishAtExit(FVector(EXIT_THRESHOLD - 1., 60., 10.));
+    Motion.Position = FVector(410., 60., 10.);
+    const bool bExited = FinishAtExit(FVector(407., 60., 10.));
     Check(bExited && bWon, TEXT("exit.win"));
 
     ResetSession();

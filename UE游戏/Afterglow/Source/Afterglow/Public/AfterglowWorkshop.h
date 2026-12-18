@@ -193,6 +193,38 @@ private:
     double DashCooldown = 0.;
     FVector2D DashAxes = FVector2D(1., 0.);
     bool bCacheFound = false;
+    static constexpr int32 MaxShield = MAX_HEALTH / 2;
+    static constexpr int32 MaxBatteries = 4;
+    int32 Shield = MaxShield;
+    int32 Batteries = 2;
+    double BatteryTime = 0.;
+    double TacticalCooldown = 0.;
+    double SlideTime = 0.;
+    double InspectTime = 0.;
+    bool bGrapple = false;
+    bool bArrivedByCorridor = false;
+    bool bTacticalSelected = false;
+    bool bEliteStarted = false;
+    double DashMultiplier = 2.75;
+    int32 HintStage = 0;
+    TArray<FString> CarriedWeapons;
+    FString ArrivalWeapon;
+    TArray<FVector> GrappleTargets;
+    TArray<AActor*> BattleCrystals;
+    TArray<AActor*> EliteAimLines;
+    AActor* AttackMarker = nullptr;
+    AActor* IntroGate = nullptr;
+    AActor* IntroSilhouette = nullptr;
+    TArray<AActor*> AmmoCaches;
+    double BossIntroTime = 0.;
+    double DirectionTime = 0.;
+    FString DamageDirection;
+    FString HitFeedback;
+    double HitFeedbackTime = 0.;
+    FString NearbySocket() const;
+    void HitPlayer(int32 Damage, const FVector& From);
+    void UpdateEncounter(double Dt, const TArray<FSeg>& SolidsNow);
+    void ApplyArrivalLoadout();
     bool bMirrorSeen = false;
     bool bFinalEncounter = false;
     bool bBoxWaveQueued = false;
@@ -211,6 +243,7 @@ private:
 
     // ------------------------------------------------------------------ campaign flow and menus
     bool bSelfTestMode = false;
+    bool bTravelAudit = false;
     bool bMenuOpen = false;
     bool bGameActive = true;
     bool bResultsShown = false;
@@ -227,10 +260,15 @@ private:
     TSharedPtr<SWidget> HudSubtitlePanel;
     TSharedPtr<STextBlock> HudSubtitle;
     TSharedPtr<STextBlock> HudReadout;
+    TSharedPtr<SProgressBar> HudShield;
+    TSharedPtr<SProgressBar> HudBattery;
+    TSharedPtr<SProgressBar> HudTactical;
+    TSharedPtr<STextBlock> HudCombat;
     TSharedPtr<SProgressBar> HudHealth;
     TSharedPtr<SProgressBar> HudDash;
     TSharedPtr<SProgressBar> HudBoss;
     TFunction<void()> PendingMenuAction;
 
     friend class FAfterglowSelfTestDriver;
+    friend class Afterglow::FCrabWaves;
 };
