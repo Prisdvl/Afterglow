@@ -2,7 +2,7 @@
 """Formalize wording in the visual-design slide sources (all edits asserted)."""
 from pathlib import Path
 
-ROOT = Path('E:/ChaoXing/UE程序设计/大作业/视觉设计规范_第17组_刘科阳_8002124173/slides')
+ROOT = Path('E:/ChaoXing/UE程序设计/大作业/视觉设计规范_第17组_刘科阳/slides')
 
 R = {
 '02.slide': [

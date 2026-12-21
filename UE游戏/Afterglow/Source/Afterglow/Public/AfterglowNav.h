@@ -103,7 +103,7 @@ namespace Afterglow
         void Defeat(FNavigation& Nav);
         void FinishAnimation(double dt);
         FVector HitCenter() const { return Position + FVector(0., 0., 7. * Size); }
-        bool RayDistance(const FVector& Origin, const FVector& Direction, double Reach, double& OutDistance) const;
+        bool RayDistance(const FVector& Origin, const FVector& Direction, double Reach, double& OutDistance, bool& bHeadshot) const;
         bool Sidestep(double dt, const FVector& Goal, FNavigation& Nav, const TArray<FVector>& Peers);
         bool Update(double dt, const FVector& Player, const TArray<FSeg>& InSolids, FNavigation& Nav, bool bCanAttack,
                     const TArray<FVector>& Peers, const TArray<FVector>& Bodies);
@@ -126,6 +126,8 @@ namespace Afterglow
         double WalkCycle = 0.;
         double Elapsed = 0.;
         double Repath = 0.;
+        FVector RouteTarget = FVector::ZeroVector;
+        bool bRouteTargetSet = false;
         double FallFrom = 0.;
         double RestHeight = 0.;
         TArray<FNavEdge> Path;
@@ -150,16 +152,47 @@ namespace Afterglow
         void StartElites(const TArray<FVector>& Positions, int32 RequiredCrystals);
         bool bEliteEncounter = false;
         int32 EliteCount = 0;
+        struct FRound
+        {
+            FVector Pos, Velocity;
+            double Age = 0.;
+            bool bImpact = false;
+        };
+        TArray<FRound> Rounds;
+        static constexpr int32 BossMaxHp = 30;
+        static constexpr double SlamLockTime = 2.4;
+        static constexpr double SlamLaunchTime = 3.12;
+        static constexpr double SlamImpactTime = 3.85;
+        static constexpr double SlamRecoveryEnd = 5.6;
         double SlamClock = 0.;
+        double SlamApex = 0.;
         FVector SlamCenter = FVector::ZeroVector;
+        FVector SlamOrigin = FVector::ZeroVector;
+        bool bSlamCommitted = false;
         static constexpr double SlamRadius = 55.;
-        bool IsSlamWarning() const { return bBossFight && SlamClock >= 2.4 && SlamClock < 3.85; }
+        bool IsSlamWarning() const { return bBossFight && Crabs.IsValidIndex(0) && Crabs[0].Hp > 0 && bSlamCommitted && SlamClock >= SlamLockTime && SlamClock < SlamImpactTime; }
         bool IsInsideSlam(const FVector& Feet) const;
+        enum class EBossAttack : uint8 { Slam, Beam, Shockwave };
+        EBossAttack BossAttack = EBossAttack::Slam;
+        static constexpr double SpecialLock = 1.4;
+        static constexpr double SpecialFire = 2.45;
+        static constexpr double BeamHalfWidth = 11.;
+        static constexpr double WaveHalfWidth = 8.;
+        static constexpr double WaveSpeed = 155.;
+        static constexpr double WaveDuration = 1.25;
+        FVector SpecialOrigin = FVector::ZeroVector;
+        FVector BeamEnd = FVector::ZeroVector;
+        bool bSpecialHit = false;
+        bool IsBossAlive() const { return bBossFight && Crabs.IsValidIndex(0) && Crabs[0].Hp > 0; }
+        bool IsSpecialVisible() const;
+        double ShockwaveRadius(double Clock) const;
+        bool IsInsideBeam(const FVector& Feet, const TArray<FSeg>& Solids) const;
+        bool IsInsideShockwave(const FVector& Feet, double Previous, const TArray<FSeg>& Solids) const;
         bool bBossFight = false;
         bool IsBossShielded() const;
         bool Step(double dt, const FVector& Player, const TArray<FSeg>& InSolids, bool bCanAttack, bool& bOutCleared);
         void FinishAnimations(double dt);
-        int32 FindFirstHit(const FVector& Origin, const FVector& Direction, double& Reach) const;
+        int32 FindFirstHit(const FVector& Origin, const FVector& Direction, double& Reach, bool& bHeadshot) const;
         void Damage(int32 CrabIndex, bool bHeadshot = false);
         void DamageArea(const FVector& Point, double Radius);
         void LaunchPending();
@@ -183,5 +216,8 @@ namespace Afterglow
         bool bSpawning = false;
         double NextPulse = 0.;
         double GeometryWait = 0.;
+
+    private:
+        bool StepSpecial(double Dt, const FVector& Player, const TArray<FSeg>& Solids, bool bCanAttack);
     };
 }

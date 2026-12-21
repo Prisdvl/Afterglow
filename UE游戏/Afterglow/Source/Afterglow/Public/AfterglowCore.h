@@ -31,9 +31,9 @@ namespace Afterglow
     inline const FVector2D CRYSTAL(0., 300.);
     inline const FVector2D SOURCE(-730., -400.);
     inline const FVector2D RECEIVER(730., -200.);
-    inline const int32 INITIAL[4] = { 1, 0, 0, 1 };
+    inline const int32 INITIAL[4] = { 1, 1, 0, 0 };
 
-    enum class EBeamEvent : uint8 { Mirror, Crystal, Receiver, Wall };
+    enum class EBeamEvent : uint8 { Mirror, Crystal, Receiver, Wall, Diversion, Drain };
 
     struct FBeamEvent
     {
@@ -215,7 +215,7 @@ namespace Afterglow
 
         // Mirrors Motion.step(...). bOutLaunched is set when the pump launched the robot.
         bool Step(double dt, double Forward, double Strafe, double Yaw, bool bJump, const TArray<FSeg>& Solids,
-                  const TPair<FVector, FVector>* Pump, bool& bOutLaunched, double SpeedScale = 1.);
+                  const TPair<FVector, FVector>* Pump, bool& bOutLaunched, double SpeedScale = 1., double BodyHeight = HEIGHT);
     };
 
     // ---------------------------------------------------------------- shared helpers

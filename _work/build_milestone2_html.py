@@ -91,7 +91,7 @@ info_rows = [
     ('文档名称', '里程碑 2 文档 —— 最终成品（Final Release）'),
     ('课程 / 小组', 'Unreal Engine 程序设计　·　第 17 组（余光计划小组）'),
     ('项目名称', '《余光计划：最后一束光》（PROJECT AFTERGLOW）'),
-    ('项目负责人', '刘科阳（学号 8002124173）'),
+    ('项目负责人', '刘科阳'),
     ('团队成员', '刘科阳、彭超、彭真昕、刘昊阳、鲁瑜'),
     ('开始日期', '2026 年 12 月 11 日（第 13 周，启动期 3 周冲刺）'),
     ('制作日期', '2026 年 12 月 15 日'),
@@ -371,6 +371,6 @@ doc.add_page_break()
 app = doc.insert_html(f'<html><head><meta charset="utf-8"/><style>{CSS}</style></head><body>{"".join(appendix)}</body></html>')
 print('appendix blocks', len(app), 'warnings', getattr(app, 'warnings', None), flush=True)
 
-out = Path(r'E:/ChaoXing/UE程序设计/大作业/里程碑_2_第17组_刘科阳_8002124173.docx')
+out = Path(r'E:/ChaoXing/UE程序设计/大作业/里程碑_2_第17组_刘科阳.docx')
 doc.save(str(out))
 print('SAVED', out, out.stat().st_size, flush=True)

@@ -31,4 +31,7 @@ public:
 
     UPROPERTY()
     int32 LookIndex = 3;
+
+    UPROPERTY()
+    int32 LookPercent = 0;
 };

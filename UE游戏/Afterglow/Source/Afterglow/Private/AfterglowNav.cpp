@@ -266,7 +266,18 @@ namespace Afterglow
         const double tx = Target.X, ty = Target.Y, tz = Target.Z;
         TArray<FVector> Candidates;
         for (const FVector& P : LandingSurfaces(tx, ty)) { if (P.Z <= tz + 3.) { Candidates.Add(P); } }
-        for (const FVector& P : NearbyNodes(Target)) { if (P.Z <= tz + 3.) { Candidates.Add(P); } }
+        for (const FVector& P : NearbyNodes(Target)) { if (P.Z <= tz + 3.) { Candidates.AddUnique(P); } }
+        if (Candidates.IsEmpty())
+        {
+            for (const FVector2D Offset : { FVector2D(32., 0.), FVector2D(-32., 0.),
+                                            FVector2D(0., 32.), FVector2D(0., -32.) })
+            {
+                for (const FVector& Point : LandingSurfaces(tx + Offset.X, ty + Offset.Y))
+                {
+                    if (Point.Z <= tz + 3.) { Candidates.AddUnique(Point); }
+                }
+            }
+        }
         if (!Candidates.Num()) { return {}; }
         FVector Goal = Candidates[0];
         double GoalDist = FVector::Dist(Goal, Target);
@@ -313,7 +324,7 @@ namespace Afterglow
 
         FVector Best = Start;
         int32 Expanded = 0;
-        while (!Queue.empty() && Expanded < 380)
+        while (!Queue.empty() && Expanded < 760)
         {
             const FOpen Item = Queue.top();
             Queue.pop();
@@ -426,32 +437,55 @@ namespace Afterglow
             Part.Side = Def.Side;
             Part.Height = Def.Height;
             Part.LegIndex = Def.LegIndex;
-            Parts.Add(Part);
-        }
-        if (Host && Host->GetWorld())
-        {
-            UStaticMesh* Sphere = Host->LoadAsset<UStaticMesh>(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-            if (Sphere)
+            if (Host && Part.Actor)
             {
-                if (AStaticMeshActor* Head = Host->GetWorld()->SpawnActor<AStaticMeshActor>())
+                const TCHAR* Replacement = Part.Name == TEXT("Shell")
+                    ? TEXT("/Game/PreviewAssets/SentinelBody.SentinelBody")
+                    : Part.Name.StartsWith(TEXT("Claw")) ? TEXT("/Game/PreviewAssets/SentinelClaw.SentinelClaw")
+                    : Part.LegIndex >= 0 ? TEXT("/Game/PreviewAssets/SentinelLeg.SentinelLeg") : nullptr;
+                if (Replacement)
                 {
-                    UStaticMeshComponent* Mesh = Head->GetStaticMeshComponent();
-                    Mesh->SetMobility(EComponentMobility::Movable);
-                    Mesh->SetStaticMesh(Sphere);
-                    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-                    if (UMaterialInterface* Material = Host->LoadAsset<UMaterialInterface>(TEXT("/Game/Materials/M_Workshop_ochre.M_Workshop_ochre")))
+                    if (UStaticMesh* NewMesh = Host->LoadAsset<UStaticMesh>(Replacement))
                     {
-                        Mesh->SetMaterial(0, Material);
+                        if (UStaticMeshComponent* Comp = Part.Actor->FindComponentByClass<UStaticMeshComponent>())
+                        {
+                            Comp->SetStaticMesh(NewMesh);
+                            for (int32 Slot = 0; Slot < NewMesh->GetStaticMaterials().Num(); ++Slot)
+                            {
+                                Comp->SetMaterial(Slot, NewMesh->GetMaterial(Slot));
+                            }
+                            const double VisibleWidth = Part.Name == TEXT("Shell") ? 19. : Part.LegIndex >= 0 ? 8.5 : 8.3;
+                            Part.MeshScale = FVector(VisibleWidth / FMath::Max(1., NewMesh->GetBounds().BoxExtent.GetMax() * 2.));
+                        }
                     }
-                    FCrabPart Part;
-                    Part.Name = TEXT("Head");
-                    Part.Actor = Head;
-                    Part.MeshScale = FVector(.12, .12, .12);
-                    Part.Front = 8.;
-                    Part.Height = 13.;
-                    Parts.Add(Part);
                 }
             }
+            Parts.Add(Part);
+        }
+        auto AddPart = [this](const TCHAR* Name, const TCHAR* MeshPath, double Front, double Height, double Width)
+        {
+            if (!Host || !Host->GetWorld()) { return; }
+            UStaticMesh* Model = Host->LoadAsset<UStaticMesh>(MeshPath);
+            if (!Model) { return; }
+            AStaticMeshActor* ModelActor = Host->GetWorld()->SpawnActor<AStaticMeshActor>();
+            if (!ModelActor) { return; }
+            UStaticMeshComponent* Mesh = ModelActor->GetStaticMeshComponent();
+            Mesh->SetMobility(EComponentMobility::Movable);
+            Mesh->SetStaticMesh(Model);
+            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            FCrabPart& Part = Parts.AddDefaulted_GetRef();
+            Part.Name = Name;
+            Part.Actor = ModelActor;
+            Part.MeshScale = FVector(Width / FMath::Max(1., Model->GetBounds().BoxExtent.GetMax() * 2.));
+            Part.Front = Front;
+            Part.Height = Height;
+        };
+        AddPart(TEXT("Head"), TEXT("/Game/PreviewAssets/SentinelHead.SentinelHead"), 8., 13., 12.);
+        AddPart(TEXT("Repeater"), TEXT("/Game/PreviewAssets/SentinelRepeater.SentinelRepeater"), -2., 15., 14.);
+        if (Index == 0)
+        {
+            AddPart(TEXT("Corona"), TEXT("/Game/PreviewAssets/CoronaVisor.CoronaVisor"), 10., 13., 12.);
+            AddPart(TEXT("BastionShell"), TEXT("/Game/PreviewAssets/CoronaShell.CoronaShell"), -1., 9.2, 25.);
         }
         Hide();
     }
@@ -485,6 +519,7 @@ namespace Afterglow
         WalkCycle = 0.;
         Elapsed = 0.;
         Repath = .035 * (Index % 4);
+        bRouteTargetSet = false;
         Path.Reset();
         bHasSegment = false;
         Pose();
@@ -497,6 +532,7 @@ namespace Afterglow
             }
             Part.Actor->SetActorHiddenInGame(false);
         }
+        Pose();
     }
 
     void FCrab::Pose(bool bMoving, double Pitch)
@@ -508,9 +544,27 @@ namespace Afterglow
         const double PS = FMath::Sin(P), PC = FMath::Cos(P);
         const double Stride = bMoving ? FMath::Sin(WalkCycle) : 0.;
         const FRotator Rotation(Pitch, Yaw, 0.);
+        const bool bBastion = Size > 2. && Parts.ContainsByPredicate([](const FCrabPart& Part)
+        {
+            return Part.Name == TEXT("BastionShell") && Part.Actor;
+        });
+        const bool bCustomHead = Parts.ContainsByPredicate([](const FCrabPart& Part)
+        {
+            return Part.Name == TEXT("Head") && Part.Actor;
+        });
         for (FCrabPart& Part : Parts)
         {
             if (!Part.Actor) { continue; }
+            if (State == ECrabState::Launch || State == ECrabState::Active)
+            {
+                const bool bHidden = (Part.Name == TEXT("Head") && bBastion) ||
+                    (Part.Name == TEXT("Corona") && !bBastion) ||
+                    (Part.Name == TEXT("Shell") && bBastion) ||
+                    (Part.Name == TEXT("BastionShell") && !bBastion) ||
+                    (Part.Name == TEXT("Repeater") && !bElite) ||
+                    (Part.Name.StartsWith(TEXT("Eye")) && bCustomHead);
+                Part.Actor->SetActorHiddenInGame(bHidden);
+            }
             double Front = Part.Front, Side = Part.Side, Height = Part.Height;
             if (Part.LegIndex >= 0)
             {
@@ -561,27 +615,68 @@ namespace Afterglow
 
     FVector FCrab::HeadCenter() const
     {
+        for (const FCrabPart& Part : Parts)
+        {
+            if ((Part.Name == TEXT("Head") || Part.Name == TEXT("Corona")) && Part.Actor && !Part.Actor->IsHidden())
+            {
+                FVector Center, Extent;
+                Part.Actor->GetActorBounds(false, Center, Extent);
+                return Center;
+            }
+        }
         const double Angle = FMath::DegreesToRadians(Yaw);
         return Position + Size * FVector(8. * FMath::Cos(Angle), 8. * FMath::Sin(Angle), 13.);
     }
 
-    bool FCrab::RayDistance(const FVector& InOrigin, const FVector& Direction, double Reach, double& OutDistance) const
+    bool FCrab::RayDistance(const FVector& InOrigin, const FVector& Direction, double Reach,
+                            double& OutDistance, bool& bHeadshot) const
     {
         if (State != ECrabState::Launch && State != ECrabState::Active) { return false; }
-        double Best = Reach;
+        const FVector End = InOrigin + Direction * Reach;
+        double Best = 1.;
         bool bHit = false;
-        auto TestSphere = [&](const FVector& Center, double Radius)
+        bHeadshot = false;
+        for (const FCrabPart& Part : Parts)
         {
-            const FVector Delta = Center - InOrigin;
-            const double Along = FVector::DotProduct(Delta, Direction);
-            const double Discriminant = FMath::Square(Along) + FMath::Square(Radius) - Delta.SizeSquared();
-            if (Discriminant < 0. || Along + FMath::Sqrt(Discriminant) < 0.) { return; }
-            const double Entry = FMath::Max(0., Along - FMath::Sqrt(Discriminant));
-            if (Entry <= Best) { Best = Entry; bHit = true; }
-        };
-        TestSphere(HitCenter(), 10. * Size);
-        TestSphere(HeadCenter(), 6. * Size);
-        OutDistance = Best;
+            if (!Part.Actor || Part.Actor->IsHidden()) { continue; }
+            const UStaticMeshComponent* Mesh = Part.Actor->FindComponentByClass<UStaticMeshComponent>();
+            const UStaticMesh* Model = Mesh ? Mesh->GetStaticMesh() : nullptr;
+            if (!Model) { continue; }
+            const FBoxSphereBounds Bounds = Model->GetBounds();
+            const FTransform& Transform = Mesh->GetComponentTransform();
+            const FVector LocalStart = Transform.InverseTransformPosition(InOrigin);
+            const FVector Target = Transform.InverseTransformPosition(End);
+            const bool bHead = Part.Name == TEXT("Head") || Part.Name == TEXT("Corona");
+            TOptional<double> Entry;
+            if (bHead)
+            {
+                const FVector Radius = (Bounds.BoxExtent * FVector(.86, .82, .76)).ComponentMax(FVector(.01));
+                const FVector A = (LocalStart - Bounds.Origin) / Radius;
+                const FVector D = (Target - LocalStart) / Radius;
+                const double Quadratic = D.SizeSquared();
+                const double Projected = FVector::DotProduct(A, D);
+                const double Discriminant = FMath::Square(Projected) - Quadratic * (A.SizeSquared() - 1.);
+                if (Quadratic > UE_SMALL_NUMBER && Discriminant >= 0.)
+                {
+                    const double Root = FMath::Sqrt(Discriminant);
+                    const double Near = (-Projected - Root) / Quadratic;
+                    const double Far = (-Projected + Root) / Quadratic;
+                    if (Far >= 0. && Near <= 1.) { Entry = FMath::Max(0., Near); }
+                }
+            }
+            else
+            {
+                Entry = BoxEntry(LocalStart, Target, Bounds.Origin - Bounds.BoxExtent, Bounds.Origin + Bounds.BoxExtent);
+            }
+            // On an overlap the armor takes priority over the head volume.
+            if (Entry.IsSet() && (Entry.GetValue() < Best || (Entry.GetValue() == Best && !bHead)))
+            {
+                Best = Entry.GetValue();
+                bHeadshot = bHead;
+                bHit = true;
+            }
+        }
+        OutDistance = Best * Reach;
         return bHit;
     }
 
@@ -634,28 +729,40 @@ namespace Afterglow
             MeleeWindup = FMath::Max(0., MeleeWindup - dt);
             Pose(false, -12.);
             if (MeleeWindup > 0.) { return false; }
-            MeleeCooldown = .8;
+            MeleeCooldown = .7;
             return bCanAttack && bInReach;
         }
         if (bCanAttack && bInReach && MeleeCooldown <= 0.)
         {
-            MeleeWindup = .34;
+            MeleeWindup = .29;
             if (Host) { Host->PlaySound(TEXT("Bounce"), Position, .65); }
             Pose(false, -12.);
             return false;
         }
 
         Repath -= dt;
-        if (Repath <= 0. && bHasSegment && SegJump == JumpNone)
+        const bool bGoalMoved = !bRouteTargetSet || FVector::DistSquared(Player, RouteTarget) > FMath::Square(24.);
+        if (Repath <= 0. && bHasSegment && SegJump == JumpNone && bGoalMoved)
         {
             bHasSegment = false;
+            Path.Reset();
         }
         if (!bHasSegment)
         {
-            if (Repath <= 0.)
+            if (Repath <= 0. && (Path.IsEmpty() || bGoalMoved))
             {
-                Path = Nav.Route(Position, Player);
-                Repath = .39 + .04 * (Index % 4);
+                RouteTarget = Player;
+                bRouteTargetSet = true;
+                const FVector Side = FVector::CrossProduct(FVector::UpVector, (Player - Position).GetSafeNormal2D());
+                const double Distance = FVector::Dist2D(Position, Player);
+                const FVector Flank = Player + Side * (Index % 2 ? 1. : -1.) * (Index % 3 ? 31. : 0.);
+                if (Distance > 67. && Size < 2.)
+                {
+                    Path = Nav.Route(Position, Flank);
+                    if (!Path.Num()) { Path = Nav.Route(Position, Player); }
+                }
+                else { Path = Nav.Route(Position, Player); }
+                Repath = .30 + .045 * (Index % 4);
             }
             if (Path.Num())
             {
@@ -674,7 +781,7 @@ namespace Afterglow
                 }
                 if (Distance > .001)
                 {
-                    const double Speed = Jump != JumpNone ? NAV_JUMP_SPEED : WALK_SPEED;
+                    const double Speed = Jump != JumpNone ? NAV_JUMP_SPEED : WALK_SPEED * (Size > 2. ? 1.16 : bElite ? 1.28 : 1.18);
                     const double Duration = Jump == JumpPump ? PUMP_DURATION : Distance / Speed;
                     bHasSegment = true;
                     SegStart = Position;
@@ -753,7 +860,7 @@ namespace Afterglow
             if (!Found || !*Found) { bValid = false; continue; }
             FVector Center, Extent;
             (*Found)->GetActorBounds(false, Center, Extent);
-            PortOrigin.Add(FVector(Center.X - Extent.X - 2., Center.Y, Center.Z - 4.));
+            PortOrigin.Add(FVector(270., Center.Y, Center.Z));
             PortLandingXY.Add(FVector2D(Front - (i < 2 ? 18. : 44.), Center.Y));
         }
         if (PortOrigin.IsEmpty() || PortOrigin.Num() != SpawnPorts.Num()) { bValid = false; }
@@ -774,9 +881,13 @@ namespace Afterglow
     void FCrabWaves::Reset()
     {
         bBossFight = false;
+        Rounds.Reset();
         bEliteEncounter = false;
         EliteCount = 0;
         SlamClock = 0.;
+        BossAttack = EBossAttack::Slam;
+        bSlamCommitted = false;
+        bSpecialHit = false;
         Wave = 0;
         Queued = 0;
         Emitted = 0;
@@ -796,9 +907,9 @@ namespace Afterglow
         bBossFight = true;
         FCrab& Boss = Crabs[0];
         Boss.Size = 2.6;
-        Boss.Launch(Position, Position, 18);
+        Boss.Launch(Position, Position, BossMaxHp);
         Boss.State = ECrabState::Active;
-        Boss.Armor = 3;
+        Boss.Armor = 5;
         for (FCrabPart& Part : Boss.Parts)
         {
             if (Part.Actor) { Part.Actor->SetActorScale3D(Part.MeshScale * Boss.Size); }
@@ -814,8 +925,8 @@ namespace Afterglow
         {
             FCrab& Crab = Crabs[Index];
             Crab.Size = Index < EliteCount ? 1.45 : 1.;
-            Crab.Launch(Positions[Index], Positions[Index], Index < EliteCount ? 6 : 3);
-            Crab.State = ECrabState::Active;
+            Crab.Launch(Positions[Index] - FVector(0., 0., 34.), Positions[Index], Index < EliteCount ? 6 : 3);
+            if (Host) { Host->PlaySound(TEXT("Latch"), Positions[Index], .8); }
             Crab.bElite = Index < EliteCount;
             Crab.Armor = Crab.bElite ? 3 : 1;
             Crab.BurstClock = Index * -.65;
@@ -829,12 +940,109 @@ namespace Afterglow
 
     bool FCrabWaves::IsInsideSlam(const FVector& Feet) const
     {
-        return Feet.Z < SlamCenter.Z + 22. && FVector::DistSquared2D(Feet, SlamCenter) <= FMath::Square(SlamRadius);
+        return FMath::Abs(Feet.Z - SlamCenter.Z) <= 22. && FVector::DistSquared2D(Feet, SlamCenter) <= FMath::Square(SlamRadius);
     }
 
     bool FCrabWaves::IsBossShielded() const
     {
-        return bBossFight && Crabs[0].Hp > 0 && SlamClock < 2.4;
+        return IsBossAlive() && SlamClock < (BossAttack == EBossAttack::Slam ? SlamLockTime : SpecialLock);
+    }
+
+    bool FCrabWaves::IsSpecialVisible() const
+    {
+        if (!IsBossAlive() || BossAttack == EBossAttack::Slam) { return false; }
+        const double End = SpecialFire + (BossAttack == EBossAttack::Beam ? .32 : WaveDuration);
+        return SlamClock >= SpecialLock && SlamClock < End;
+    }
+
+    double FCrabWaves::ShockwaveRadius(double Clock) const
+    {
+        return 25. + FMath::Clamp(Clock - SpecialFire, 0., WaveDuration) * WaveSpeed;
+    }
+
+    bool FCrabWaves::IsInsideBeam(const FVector& Feet, const TArray<FSeg>& Solids) const
+    {
+        const FVector Direction = (BeamEnd - SpecialOrigin).GetSafeNormal2D();
+        const FVector Offset = Feet - SpecialOrigin;
+        const double Along = FVector::DotProduct(Direction, Offset);
+        if (Along <= 0. || Along > FVector::Dist2D(BeamEnd, SpecialOrigin) ||
+            (Offset - Along * Direction).SizeSquared2D() > FMath::Square(BeamHalfWidth) ||
+            FMath::Abs(Feet.Z + 13. - SpecialOrigin.Z) > 13.) { return false; }
+        return !BlocksView(SpecialOrigin, FVector(Feet.X, Feet.Y, SpecialOrigin.Z), Solids, FString());
+    }
+
+    bool FCrabWaves::IsInsideShockwave(const FVector& Feet, double Previous, const TArray<FSeg>& Solids) const
+    {
+        const double Distance = FVector::Dist2D(Feet, SpecialOrigin);
+        if (FMath::Abs(Feet.Z + 2. - SpecialOrigin.Z) > 8. ||
+            Distance < ShockwaveRadius(Previous) - WaveHalfWidth ||
+            Distance > ShockwaveRadius(SlamClock) + WaveHalfWidth) { return false; }
+        return !BlocksView(SpecialOrigin, FVector(Feet.X, Feet.Y, SpecialOrigin.Z), Solids, FString());
+    }
+
+    bool FCrabWaves::StepSpecial(double Dt, const FVector& Player, const TArray<FSeg>& Solids, bool bCanAttack)
+    {
+        FCrab& Boss = Crabs[0];
+        const bool bBeam = BossAttack == EBossAttack::Beam;
+        const double Previous = SlamClock;
+        SlamClock += Dt;
+        if (SlamClock < SpecialLock)
+        {
+            const TArray<FVector> NoPeers;
+            return Boss.Update(Dt, Player, Solids, *Nav, bCanAttack, NoPeers, NoPeers);
+        }
+        if (Previous < SpecialLock)
+        {
+            const FVector Aim = (Player - Boss.Position).GetSafeNormal2D();
+            if (!Aim.IsNearlyZero()) { Boss.Yaw = Aim.Rotation().Yaw; }
+            SpecialOrigin = Boss.Position + FVector(0., 0., bBeam ? 19. : 2.);
+            if (bBeam)
+            {
+                BeamEnd = SpecialOrigin + FRotator(0., Boss.Yaw, 0.).Vector() * 360.;
+                double Limit = 1.;
+                for (const FSeg& Solid : Solids)
+                {
+                    if (const TOptional<double> Entry = BoxEntry(SpecialOrigin, BeamEnd, Solid.Lo, Solid.Hi); Entry.IsSet())
+                    {
+                        Limit = FMath::Min(Limit, Entry.GetValue());
+                    }
+                }
+                BeamEnd = FMath::Lerp(SpecialOrigin, BeamEnd, Limit);
+            }
+            if (Host)
+            {
+                Host->PlaySound(TEXT("Bounce"), SpecialOrigin, .85);
+                Host->Notify(bBeam ? (Boss.Hp <= BossMaxHp/2 ? TEXT("过载齐射  /  跳过弹幕并横移避开切割线") : TEXT("切割光束已锁定，横移或躲到掩体后")) : TEXT("巨蟹启动震荡脉冲，跳过贴地冲击波"));
+            }
+        }
+        // In overdrive, fire a staggered fan along the locked heading before the beam.
+        if (bBeam && Boss.Hp <= BossMaxHp/2 && Previous < SpecialLock + .34 && SlamClock >= SpecialLock + .34)
+        {
+            for (double Offset : {-36.,-18.,0.,18.,36.})
+            {
+                Rounds.Add(FRound{SpecialOrigin, FRotator(-2.,Boss.Yaw+Offset,0.).Vector()*188.});
+            }
+            if (Host) { Host->PlaySound(TEXT("Pulse"), SpecialOrigin, .72); }
+        }
+        if (Previous < SpecialFire && SlamClock >= SpecialFire && Host)
+        {
+            Host->PlaySound(bBeam ? TEXT("Pulse") : TEXT("Door"), SpecialOrigin, 1.);
+        }
+        const bool bFiring = SlamClock >= SpecialFire && Previous < SpecialFire + (bBeam ? .32 : WaveDuration);
+        if (bFiring && !bSpecialHit && (bBeam ? IsInsideBeam(Player, Solids) : IsInsideShockwave(Player, Previous, Solids)))
+        {
+            bSpecialHit = true;
+            if (Host) { Host->HitPlayer(bBeam ? 24 : 21, SpecialOrigin); }
+        }
+        const double Charge = FMath::Clamp((SlamClock - SpecialLock) / (SpecialFire - SpecialLock), 0., 1.);
+        Boss.Pose(false, SlamClock < SpecialFire ? (bBeam ? -11. : -15.) * Charge : 0.);
+        if (SlamClock >= SpecialFire + (bBeam ? 1.65 : WaveDuration + 1.12))
+        {
+            SlamClock = 0.;
+            bSpecialHit = false;
+            BossAttack = bBeam ? EBossAttack::Shockwave : EBossAttack::Slam;
+        }
+        return false;
     }
 
     void FCrabWaves::Occupied(int32 SelfIndex, TArray<FVector>& OutBodies, TArray<FVector>& OutOccupied) const
@@ -892,19 +1100,21 @@ namespace Afterglow
         Pending = MoveTemp(Waiting);
     }
 
-    int32 FCrabWaves::FindFirstHit(const FVector& Origin, const FVector& Direction, double& Reach) const
+    int32 FCrabWaves::FindFirstHit(const FVector& Origin, const FVector& Direction, double& Reach, bool& bHeadshot) const
     {
         int32 Nearest = -1;
         double Best = Reach;
         for (int32 i = 0; i < Crabs.Num(); ++i)
         {
             double Distance = 0.;
-            if (Crabs[i].RayDistance(Origin, Direction, Best, Distance))
+            bool bPartIsHead = false;
+            if (Crabs[i].RayDistance(Origin, Direction, Best, Distance, bPartIsHead))
             {
                 if (Nearest < 0 || Distance < Best)
                 {
                     Nearest = i;
                     Best = Distance;
+                    bHeadshot = bPartIsHead;
                 }
             }
         }
@@ -919,19 +1129,37 @@ namespace Afterglow
     {
         if (!Crabs.IsValidIndex(CrabIndex)) { return; }
         FCrab& Crab = Crabs[CrabIndex];
-        if (Crab.Hp <= 0 || (CrabIndex == 0 && IsBossShielded())) { return; }
+        if (Crab.Hp <= 0) { return; }
+        if (CrabIndex == 0 && IsBossShielded())
+        {
+            if (Host)
+            {
+                Host->HitFeedback = TEXT("护甲封闭");
+                Host->HitFeedbackTime = .55;
+                Host->PlaySound(TEXT("Latch"), Crab.HitCenter(), .65);
+            }
+            return;
+        }
         const int32 RawDamage = bHeadshot ? 2 : 1;
-        const int32 ArmorDamage = FMath::Min(Crab.Armor, RawDamage);
+        const int32 ArmorBefore = Crab.Armor;
+        const int32 ArmorDamage = FMath::Min(ArmorBefore, RawDamage);
         Crab.Armor -= ArmorDamage;
         Crab.Hp = FMath::Max(0, Crab.Hp - (RawDamage - ArmorDamage));
+        if (bBossFight && CrabIndex == 0 && Crab.Hp == 0) { Rounds.Reset(); }
         if (Host)
         {
-            const TCHAR* Label = ArmorDamage > 0 ? (Crab.Armor == 0 ? TEXT("破甲") : TEXT("打甲"))
-                                               : (bHeadshot ? TEXT("爆头") : TEXT("命中"));
+            const bool bShieldBroken = ArmorBefore > 0 && Crab.Armor == 0;
+            const TCHAR* Label = bShieldBroken ? (bHeadshot ? TEXT("破甲 · 爆头") : TEXT("破甲")) :
+                ArmorDamage > 0 ? (bHeadshot ? TEXT("打甲 · 爆头") : TEXT("打甲")) :
+                (bHeadshot ? TEXT("爆头") : TEXT("命中"));
             Host->HitFeedback = FString::Printf(TEXT("%s  %d"), Label, RawDamage * 10);
             Host->HitFeedbackTime = .8;
-            Host->PlaySound(ArmorDamage > 0 ? TEXT("Crystal") : TEXT("Bounce"), Crab.HitCenter(),
-                            bHeadshot || ArmorDamage > 0 && Crab.Armor == 0 ? 1.55 : .95);
+            if (bShieldBroken) { Host->PlaySound(TEXT("ShieldBreak"), Crab.HitCenter()); }
+            if (Crab.Hp == 0) { Host->PlaySound(TEXT("Knockdown"), Crab.HitCenter()); }
+            if (!bShieldBroken && Crab.Hp > 0)
+            {
+                Host->PlaySound(bHeadshot ? TEXT("Mirror") : TEXT("Bounce"), Crab.HitCenter(), bHeadshot ? 1.4 : .95);
+            }
         }
         if (Crab.Hp == 0 && Nav.IsValid())
         {
@@ -966,6 +1194,28 @@ namespace Afterglow
     bool FCrabWaves::Step(double dt, const FVector& Player, const TArray<FSeg>& InSolids, bool bCanAttack, bool& bOutCleared)
     {
         bOutCleared = false;
+        for (int32 I = Rounds.Num()-1; I >= 0; --I)
+        {
+            FRound& R = Rounds[I];
+            R.Age += dt;
+            if ((!bEliteEncounter && !IsBossAlive()) || R.Age > (R.bImpact ? .09 : 1.5))
+            {
+                Rounds.RemoveAtSwap(I);
+                continue;
+            }
+            if (R.bImpact) { continue; }
+            const FVector End = R.Pos + R.Velocity * dt;
+            double Stop = 1.;
+            for (const FSeg& S : InSolids)
+            {
+                if (auto T = BoxEntry(R.Pos, End, S.Lo, S.Hi); T.IsSet()) { Stop = FMath::Min(Stop, T.GetValue()); }
+            }
+            const auto Hit = BoxEntry(R.Pos, End, Player-FVector(7.,7.,0.), Player+FVector(7.,7.,26.));
+            const bool bHit = Hit.IsSet() && Hit.GetValue() < Stop;
+            if (bHit && Host) { Host->HitPlayer(9, R.Pos); }
+            R.Pos = FMath::Lerp(R.Pos, End, bHit ? Hit.GetValue() : Stop);
+            if (bHit || Stop < 1.) { R.bImpact = true; R.Age = 0.; }
+        }
         if (bBossFight)
         {
             FCrab& Boss = Crabs[0];
@@ -979,21 +1229,93 @@ namespace Afterglow
                 FinishAnimations(dt);
                 return false;
             }
+            if (BossAttack != EBossAttack::Slam) { return StepSpecial(dt, Player, InSolids, bCanAttack); }
             const double Previous = SlamClock;
             SlamClock += dt;
-            if (Previous < 2.4 && SlamClock >= 2.4)
+            constexpr double ChargeStart = 1.65;
+            if (Previous < ChargeStart && SlamClock >= ChargeStart && Host)
             {
-                SlamCenter = Boss.Position;
-                if (Host) { Host->Notify(TEXT("巨蟹蓄力！离开琥珀色圆圈")); }
+                Host->Notify(TEXT("巨蟹正在蓄力"));
             }
-            if (SlamClock >= 2.4 && SlamClock < 3.85)
+            if (Previous < SlamLockTime && SlamClock >= SlamLockTime)
             {
-                const double Jump = FMath::Clamp((SlamClock - 3.12) / .73, 0., 1.);
-                Boss.Position = SlamCenter + FVector(0., 0., 48. * FMath::Sin(PI * Jump));
-                Boss.Pose();
+                SlamOrigin = Boss.Position;
+                const FVector Delta(Player.X - SlamOrigin.X, Player.Y - SlamOrigin.Y, 0.);
+                const FVector Desired = SlamOrigin + Delta.GetClampedToMaxSize(460.);
+                const double Radius = 13. * Boss.Size;
+                const double Height = 15. * Boss.Size;
+                TOptional<FVector> Best;
+                double BestError = TNumericLimits<double>::Max();
+                auto HasRoom = [&](const FVector& Feet)
+                {
+                    for (const FSeg& Solid : InSolids)
+                    {
+                        if (Feet.X > Solid.Lo.X - Radius && Feet.X < Solid.Hi.X + Radius &&
+                            Feet.Y > Solid.Lo.Y - Radius && Feet.Y < Solid.Hi.Y + Radius &&
+                            Feet.Z < Solid.Hi.Z - .01 && Feet.Z + Height > Solid.Lo.Z + .01) { return false; }
+                    }
+                    return true;
+                };
+                auto Supported = [&](const FVector& Feet)
+                {
+                    for (const FSeg& Solid : InSolids)
+                    {
+                        if (FMath::IsNearlyEqual(Feet.Z, Solid.Hi.Z, .05) &&
+                            Feet.X - Radius >= Solid.Lo.X && Feet.X + Radius <= Solid.Hi.X &&
+                            Feet.Y - Radius >= Solid.Lo.Y && Feet.Y + Radius <= Solid.Hi.Y) { return true; }
+                    }
+                    return false;
+                };
+                for (double DX : {0., -20., 20., -44., 44., -76., 76.})
+                for (double DY : {0., -20., 20., -44., 44., -76., 76.})
+                {
+                    for (const FVector& Spot : Nav->LandingSurfaces(Desired.X + DX, Desired.Y + DY))
+                    {
+                        if (Spot.X > 296. || Spot.X < -286. || Spot.Y < -385. || Spot.Y > 199. ||
+                            FMath::Abs(Spot.Z - SlamOrigin.Z) > 42. || !Supported(Spot)) { continue; }
+                        const double Error = FVector::DistSquared2D(Spot, Desired) + 3. * FMath::Square(Spot.Z - Player.Z);
+                        if (Error >= BestError) { continue; }
+                        for (const double Arc : { 57., 105., 147. })
+                        {
+                            bool bClear = true;
+                            const int32 Samples = FMath::Max(36, FMath::CeilToInt(FVector::Dist(SlamOrigin, Spot) / 4.));
+                            for (int32 Sample = 1; Sample <= Samples && bClear; ++Sample)
+                            {
+                                const double Alpha = double(Sample) / Samples;
+                                const FVector Feet = FMath::Lerp(SlamOrigin, Spot, Alpha) +
+                                    FVector(0., 0., Arc * FMath::Sin(PI * Alpha));
+                                bClear = HasRoom(Feet);
+                            }
+                            if (bClear)
+                            {
+                                Best = Spot;
+                                BestError = Error;
+                                SlamApex = Arc;
+                                break;
+                            }
+                        }
+                    }
+                }
+                bSlamCommitted = Best.IsSet();
+                if (!bSlamCommitted)
+                {
+                    SlamClock = SlamImpactTime + .4;
+                    Boss.Pose();
+                    return false;
+                }
+                SlamCenter = Best.GetValue();
+                const FVector Direction = SlamCenter - SlamOrigin;
+                if (!Direction.IsNearlyZero()) { Boss.Yaw = Direction.Rotation().Yaw; }
+                if (Host) { Host->Notify(TEXT("跳砸落点已锁定，离开琥珀色圆圈")); }
+            }
+            if (IsSlamWarning())
+            {
+                const double Jump = FMath::Clamp((SlamClock - SlamLaunchTime) / (SlamImpactTime - SlamLaunchTime), 0., 1.);
+                Boss.Position = FMath::Lerp(SlamOrigin, SlamCenter, Jump) + FVector(0., 0., SlamApex * FMath::Sin(PI * Jump));
+                Boss.Pose(false, -12. * FMath::Sin(PI * Jump));
                 return false;
             }
-            if (Previous < 3.85 && SlamClock >= 3.85)
+            if (bSlamCommitted && Previous < SlamImpactTime && SlamClock >= SlamImpactTime)
             {
                 Boss.Position = SlamCenter;
                 Boss.Pose();
@@ -1004,8 +1326,19 @@ namespace Afterglow
                 }
                 return false;
             }
-            if (SlamClock > 5.6) { SlamClock = 0.; }
-            if (SlamClock >= 3.85) { return false; }
+            if (SlamClock > SlamRecoveryEnd)
+            {
+                SlamClock = 0.;
+                bSlamCommitted = false;
+                BossAttack = EBossAttack::Beam;
+                return false;
+            }
+            if (SlamClock >= SlamImpactTime) { return false; }
+            if (SlamClock >= ChargeStart)
+            {
+                Boss.Pose(false, -8. * (SlamClock - ChargeStart) / (SlamLockTime - ChargeStart));
+                return false;
+            }
             const TArray<FVector> NoPeers;
             return Boss.Update(dt, Player, InSolids, *Nav, bCanAttack, NoPeers, NoPeers);
         }
@@ -1026,7 +1359,7 @@ namespace Afterglow
                 const FVector Eye = Crab.HeadCenter();
                 const FVector Target = Player + FVector(0., 0., 15.);
                 const double Distance = FVector::Dist(Eye, Target);
-                if (!Crab.bElite || ((Distance > 240. || BlocksView(Eye, Target, InSolids, FString())) && Crab.BurstClock < .75))
+                if (Crab.State == ECrabState::Launch || !Crab.bElite || ((Distance > 240. || BlocksView(Eye, Target, InSolids, FString())) && Crab.BurstClock < .75))
                 {
                     bMeleeHit |= Crab.Update(dt, Player, InSolids, *Nav, bCanAttack && !Crab.bElite, Peers, Bodies);
                     continue;
@@ -1040,20 +1373,20 @@ namespace Afterglow
                     if (Host)
                     {
                         Host->PlaySound(TEXT("Pulse"), Eye, 1.8);
-                        Host->Notify(TEXT("精英正在瞄准，移出射线或找掩体"));
+                        Host->Notify(TEXT("精英即将点射，横移或寻找掩体"));
                     }
                 }
-                for (double ShotTime : { 1.25, 1.43, 1.61 })
+                for (double ShotTime : { 1.25, 1.42, 1.59, 1.76 })
                 {
                     if (Before >= ShotTime || Crab.BurstClock < ShotTime) { continue; }
                     if (Host) { Host->PlaySound(TEXT("Bounce"), Eye, .7); }
-                    if (Host && FVector::Dist(Target, Crab.BurstTarget) < 13. &&
-                        !BlocksView(Eye, Target, InSolids, FString()))
+                    if (Rounds.Num() < 16)
                     {
-                        Host->HitPlayer(7, Crab.Position);
+                        const FVector Aim = (Crab.BurstTarget - Eye).GetSafeNormal();
+                        Rounds.Add(FRound{Eye, Aim * 255.});
                     }
                 }
-                if (Crab.BurstClock > 3.15) { Crab.BurstClock = 0.; }
+                if (Crab.BurstClock > 2.82) { Crab.BurstClock = 0.; }
                 Crab.Pose(false, Crab.BurstClock >= .75 && Crab.BurstClock < 1.25 ? -10. : 0.);
             }
             FinishAnimations(dt);

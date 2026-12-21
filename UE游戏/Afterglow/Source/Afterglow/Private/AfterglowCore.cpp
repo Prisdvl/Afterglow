@@ -100,7 +100,7 @@ namespace Afterglow
     }
 
     bool FMotion::Step(double dt, double Forward, double Strafe, double Yaw, bool bJump, const TArray<FSeg>& Solids,
-                       const TPair<FVector, FVector>* Pump, bool& bOutLaunched, double SpeedScale)
+                       const TPair<FVector, FVector>* Pump, bool& bOutLaunched, double SpeedScale, double BodyHeight)
     {
         if (bPumpFlight)
         {
@@ -145,7 +145,8 @@ namespace Afterglow
             const FVector Probe(px, py, z);
             for (const FSeg& S : Solids)
             {
-                if (IntersectsBody(Probe, S.Lo, S.Hi)) { return false; }
+                if (Overlaps(Probe.X, Probe.Y, S.Lo, S.Hi) &&
+                    Probe.Z < S.Hi.Z - .001 && Probe.Z + BodyHeight > S.Lo.Z) { return false; }
             }
             return true;
         };
@@ -164,9 +165,9 @@ namespace Afterglow
                 NextZ = S.Hi.Z;
                 Grounded = true;
             }
-            else if (VerticalSpeed > 0. && z + HEIGHT <= S.Lo.Z && S.Lo.Z < NextZ + HEIGHT)
+            else if (VerticalSpeed > 0. && z + BodyHeight <= S.Lo.Z && S.Lo.Z < NextZ + BodyHeight)
             {
-                NextZ = S.Lo.Z - HEIGHT;
+                NextZ = S.Lo.Z - BodyHeight;
             }
         }
         if (Grounded || (VerticalSpeed > 0. && NextZ < z + VerticalSpeed * dt))

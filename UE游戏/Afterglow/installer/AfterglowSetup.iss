@@ -1,6 +1,6 @@
-﻿; Inno Setup script for Afterglow 1.3.0 (Windows x64)
+﻿; Inno Setup script for Afterglow 1.4.1 (Windows x64)
 #define MyAppName "余光计划：最后一束光"
-#define MyAppVersion "1.3.0"
+#define MyAppVersion "1.4.1"
 #define MyAppPublisher "Group 17 - Afterglow"
 #define MyAppExeName "Afterglow.exe"
 #ifndef StageDir
@@ -19,7 +19,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\..\..\AfterglowRelease
-OutputBaseFilename=Afterglow_Setup_v1.3.0
+OutputBaseFilename=Afterglow_Setup_v1.4.1
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern

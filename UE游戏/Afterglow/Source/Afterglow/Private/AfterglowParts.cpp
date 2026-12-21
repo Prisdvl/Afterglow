@@ -27,7 +27,7 @@ namespace Afterglow
             { TEXT("wake"), TEXT("主人的实验室。我应该是这里最后一个“人”了。"), 5.5 },
             { TEXT("log"), TEXT("值班记录的最后一行只有半句话。这是人类最后的痕迹吗？"), 5. },
             { TEXT("box"), TEXT("黄光里，一件件东西凭空成形。\nClaude 把这种现象写进过报告。我以为那只是个假设。"), 5. },
-            { TEXT("claude"), TEXT("四台电视同时亮了。那些螃蟹是从屏幕里出来的。\n我认得它们的信号。Claude，人类的毁灭者。"), 5.5 },
+            { TEXT("claude"), TEXT("屏幕里传来杂音。那些螃蟹顺着信号爬进了实验室。\n我认得它们的信号。Claude，人类的毁灭者。"), 5.5 },
             { TEXT("crystal"), TEXT("115 号样本。档案里的蓝光和它一模一样。据说蕴含着丰富的能量。"), 5. },
             { TEXT("socket"), TEXT("插槽摸起来还有一点温度。\n上一个把晶体放在这里的人，走出去了吗？"), 4.5 },
             { TEXT("exit"), TEXT("走廊里的灯亮了。\n我该出去吗？出去又有什么意义？"), 5.5 } };
@@ -133,7 +133,7 @@ namespace Afterglow
         const bool bPistol = Name == TEXT("M1911");
         if (UNiagaraSystem* Effect = Effects.FindRef(Name))
         {
-            const double Scale = bPistol ? .018 : .015;
+            const double Scale = bPistol ? .012 : .0045;
             UNiagaraFunctionLibrary::SpawnSystemAtLocation(Host, Effect, Location, Rotation, FVector(Scale), true, true, ENCPoolMethod::None, false);
         }
         if (USoundBase* Sound = Sounds.FindRef(Name))
@@ -536,8 +536,9 @@ namespace Afterglow
     }
 
     bool FProjectiles::FirstImpact(const FVector& Origin, const FVector& Dir, double Reach, const TArray<FSeg>& Solids,
-                                   FCrabWaves* Waves, double& OutDistance, int32& OutCrab)
+                                   FCrabWaves* Waves, double& OutDistance, int32& OutCrab, bool& bHeadshot)
     {
+        bHeadshot = false;
         const FVector End = Origin + Dir * Reach;
         bool bWall = false;
         double Wall = 0.;
@@ -554,7 +555,7 @@ namespace Afterglow
         if (Waves)
         {
             double CrabReach = Limit;
-            const int32 Index = Waves->FindFirstHit(Origin, Dir, CrabReach);
+            const int32 Index = Waves->FindFirstHit(Origin, Dir, CrabReach, bHeadshot);
             if (Index >= 0 && (!bWall || CrabReach < Limit))
             {
                 OutDistance = CrabReach;
@@ -564,6 +565,7 @@ namespace Afterglow
         }
         if (bWall)
         {
+            bHeadshot = false;
             OutDistance = Limit;
             OutCrab = -1;
             return true;
@@ -576,7 +578,8 @@ namespace Afterglow
     {
         double HitDistance = 0.;
         int32 HitCrab = -1;
-        const bool bHasHit = FirstImpact(Eye, Forward, Range, Solids, Waves, HitDistance, HitCrab);
+        bool bAimHitsHead = false;
+        const bool bHasHit = FirstImpact(Eye, Forward, Range, Solids, Waves, HitDistance, HitCrab, bAimHitsHead);
         const double AimDistance = bHasHit ? HitDistance : Range;
         if (AimDistance <= FVector::Dist(Eye, Muzzle) || BlocksView(Eye, Muzzle, Solids, FString()))
         {
@@ -618,12 +621,10 @@ namespace Afterglow
         ActiveList.Add(Projectile);
     }
 
-    void FProjectiles::Land(const FProjectile& P, const FVector& Point, int32 CrabIndex, FCrabWaves* Waves)
+    void FProjectiles::Land(const FProjectile& P, const FVector& Point, int32 CrabIndex, bool bHeadshot, FCrabWaves* Waves)
     {
         if (Waves && Waves->Crabs.IsValidIndex(CrabIndex))
         {
-            const FCrab& Crab = Waves->Crabs[CrabIndex];
-            const bool bHeadshot = FVector::DistSquared(Point, Crab.HeadCenter()) <= FMath::Square(6.2 * Crab.Size);
             Waves->Damage(CrabIndex, bHeadshot);
         }
         if (P.Weapon == TEXT("RayGun"))
@@ -648,9 +649,10 @@ namespace Afterglow
             const double Step = FMath::Min(P.Remaining, Speed * dt);
             double HitDistance = 0.;
             int32 HitCrab = -1;
-            if (FirstImpact(P.Position, P.Direction, Step, Solids, Waves, HitDistance, HitCrab))
+            bool bHitHead = false;
+            if (FirstImpact(P.Position, P.Direction, Step, Solids, Waves, HitDistance, HitCrab, bHitHead))
             {
-                Land(P, Advance(P.Position, P.Direction, HitDistance), HitCrab, Waves);
+                Land(P, Advance(P.Position, P.Direction, HitDistance), HitCrab, bHitHead, Waves);
                 if (P.Visual) { P.Visual->SetActorHiddenInGame(true); }
             }
             else if (P.Remaining > Step)

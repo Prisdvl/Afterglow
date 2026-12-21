@@ -4,13 +4,13 @@
 
 ## 1. 成员与分支对照
 
-| 成员 | 学号 | 角色 | 分支 | 负责范围 |
-| --- | --- | --- | --- | --- |
-| 刘科阳 | 8002124173 | 负责人 / 系统与发布 | `main`、`feature/release-v1.0`、`feature/cpp-runtime` | 工程配置、光路规则、合成音频、C++ 独立运行时、打包与发布、合并与打标签 |
-| 彭超 | 8002124177 | 玩法程序 | `feature/combat-waves` | 第一人称运行时、自定义碰撞、双武器弹道、电视蟹潮 |
-| 彭真昕 | （组员） | 关卡与美术 | `feature/scene-art` | 月下实验室关卡、四窗夜景、程序化材质与透明镜片、陈设 |
-| 刘昊阳 | （组员） | 交互与 UI | `feature/ui-interaction` | 随机补给箱、独白字幕 UMG、交互校验 |
-| 鲁瑜 | 8002124176 | QA / 文档 | `feature/qa-docs` | 视觉设计规范 PPT、里程碑 2 文档、120 项关卡校验 |
+| 成员 | 角色 | 分支 | 负责范围 |
+| --- | --- | --- | --- |
+| 刘科阳 | 负责人 / 系统与发布 | `main`、`feature/release-v1.0`、`feature/cpp-runtime` | 工程配置、光路规则、合成音频、C++ 独立运行时、打包与发布、合并与打标签 |
+| 彭超 | 玩法程序 | `feature/combat-waves` | 第一人称运行时、自定义碰撞、双武器弹道、电视蟹潮 |
+| 彭真昕 | 关卡与美术 | `feature/scene-art` | 月下实验室关卡、四窗夜景、程序化材质与透明镜片、陈设 |
+| 刘昊阳 | 交互与 UI | `feature/ui-interaction` | 随机补给箱、独白字幕与 Slate 界面、交互校验 |
+| 鲁瑜 | QA / 文档 | `feature/qa-docs` | 视觉设计规范 PPT、里程碑 2 文档、120 项关卡校验 |
 
 分支拓扑（`git log --graph --oneline --all`）：
 
@@ -70,8 +70,8 @@
 入库内容：
 
 - `UE游戏/Afterglow/`：`Source/`（C++ 独立运行时模块与 `AfterglowActorMap.inl`）、`Config/`（工程与打包配置）、`Content/`（Maps、Materials、脚本 `Python/`、素材包）、`README.md`、`check_rules.py` 等；
-- `视觉设计规范_第17组_刘科阳_8002124173/`：最终 PPT、`slides/` 源文件、`assets/` 实机截图与参考素材；
-- `里程碑_2_第17组_刘科阳_8002124173.docx`：最终里程碑文档；`_work/build_milestone2_final.py` 为 v1.0.0 实际交付版生成脚本（`_work/build_milestone2_html.py` 为早期计划版）；
+- `视觉设计规范_第17组_刘科阳/`：最终 PPT、`slides/` 源文件、`assets/` 实机截图与参考素材；
+- `里程碑_2_第17组_刘科阳.docx`：最终里程碑文档；`_work/build_milestone2_final.py` 为 v1.0.0 实际交付版生成脚本（`_work/build_milestone2_html.py` 为早期计划版）；
 - `docs/`：本说明、发布说明与交付清单；根目录 `CHANGELOG.md`。
 
 不入库（由 `.gitignore` 排除，可由工程重建或体积过大）：
@@ -101,6 +101,10 @@ git shortlog -sne                                 # 查看成员提交统计
 
 [小组仓库](https://github.com/Prisdvl/Afterglow) · [v1.1.1 发布附件](https://github.com/Prisdvl/Afterglow/releases/tag/v1.1.1)
 
-## 8. 最终版 v1.2.0
+## 8. 历史版本 v1.2.0
 
 在 `feature/playtest-atmosphere` 完成三关玩法、界面、地图和晶体交互回归。Windows Shipping 构建及免安装包异目录测试通过后合入 `main`，标记 `v1.2.0`。安装包与 ZIP 通过 GitHub Release 分发，仓库保留源码、地图、校验值和[测试记录](验收记录_v1.2.0.md)。
+
+## 9. v1.4.1
+
+v1.3.0 之后的本地迭代按构建名称归档。开发日志保留了灰盒验证失败、钩爪和出口复测、巨蟹战与偏振解谜迭代。v1.4.1 对应 Windows x64 正式包。公开文档仅保留成员姓名和分工。

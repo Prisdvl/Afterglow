@@ -6,6 +6,103 @@
 
 using namespace Afterglow;
 
+bool AAfterglowWorkshop::ResolveGrapple(const FVector& Feet, const FVector& Eye,
+                                         const FVector& Forward, const TArray<FSeg>& Solids,
+                                         FVector& Anchor, FVector& Landing, FString* Failure) const
+{
+    constexpr double Reach = 300.;
+    constexpr double ProbeLength = 520.;
+    const FSeg* HitBody = nullptr;
+    double FirstHit = 1.;
+    const FVector End = Eye + Forward * ProbeLength;
+    for (const FSeg& Solid : Solids)
+    {
+        const TOptional<double> Hit = BoxEntry(Eye, End, Solid.Lo, Solid.Hi);
+        if (Hit.IsSet() && Hit.GetValue() < FirstHit)
+        {
+            FirstHit = Hit.GetValue();
+            HitBody = &Solid;
+        }
+    }
+    auto Reject = [Failure](const TCHAR* Message)
+    {
+        if (Failure) { *Failure = Message; }
+        return false;
+    };
+    if (!HitBody) { return Reject(TEXT("准星没有对准可钩住的物体")); }
+    if (FirstHit * ProbeLength > Reach) { return Reject(TEXT("超出钩爪的 3 米范围")); }
+    if (FirstHit * ProbeLength < 12.) { return Reject(TEXT("离钩点太近")); }
+
+    Anchor = FMath::Lerp(Eye, End, FirstHit);
+    auto CheckLanding = [&](const FVector& Candidate)
+    {
+        const int32 Steps = FMath::Max(24, FMath::CeilToInt(FVector::Dist(Feet, Candidate) / 2.));
+        for (int32 Step = 1; Step <= Steps; ++Step)
+        {
+            const FVector At = PumpLaunchPosition(Feet, Candidate, double(Step) / Steps);
+            for (const FSeg& Solid : Solids)
+            {
+                if (IntersectsBody(At, Solid.Lo, Solid.Hi)) { return false; }
+            }
+        }
+        Landing = Candidate;
+        return true;
+    };
+    const double Inset = RADIUS + 2.;
+    const FVector Size = HitBody->Hi - HitBody->Lo;
+    if (Size.X >= 2. * Inset && Size.Y >= 2. * Inset && HitBody->Hi.Z > Feet.Z + 7. &&
+        HitBody->Hi.Z < Feet.Z + 118. && HitBody->Hi.Z - Anchor.Z < 70.)
+    {
+        const FVector OnTop(FMath::Clamp(Anchor.X, HitBody->Lo.X + Inset, HitBody->Hi.X - Inset),
+                            FMath::Clamp(Anchor.Y, HitBody->Lo.Y + Inset, HitBody->Hi.Y - Inset), HitBody->Hi.Z);
+        if (FVector::DistSquared(Feet, OnTop) <= FMath::Square(Reach) && CheckLanding(OnTop)) { return true; }
+    }
+
+    // Pull up to the surface and release where the player can safely land.
+    const FVector Back = (Feet - Anchor).GetSafeNormal2D();
+    if (Back.IsNearlyZero())
+    {
+        for (const FSeg& Surface : Solids)
+        {
+            if (Feet.X >= Surface.Lo.X + Inset && Feet.X <= Surface.Hi.X - Inset &&
+                Feet.Y >= Surface.Lo.Y + Inset && Feet.Y <= Surface.Hi.Y - Inset &&
+                Surface.Hi.Z <= Feet.Z + .05 && Surface.Hi.Z >= Feet.Z - 55. &&
+                Anchor.Z > Feet.Z + 45.)
+            {
+                Landing = FVector(Feet.X, Feet.Y, Surface.Hi.Z);
+                return true;
+            }
+        }
+        return Reject(TEXT("钩点下方没有安全地面"));
+    }
+    // Try the closest supported point first, then shorten the pull if the surface overhangs.
+    bool bHasSupport = false;
+    for (double StandOff : { 18., 30., 46. })
+    {
+        const FVector At = Anchor + Back * StandOff;
+        if (FVector::DistSquared2D(Feet, At) < FMath::Square(12.)) { continue; }
+        double Top = -TNumericLimits<double>::Max();
+        for (const FSeg& Surface : Solids)
+        {
+            if (At.X < Surface.Lo.X + Inset || At.X > Surface.Hi.X - Inset ||
+                At.Y < Surface.Lo.Y + Inset || At.Y > Surface.Hi.Y - Inset ||
+                Surface.Hi.Z < Feet.Z - 55. || Surface.Hi.Z > FMath::Max(Feet.Z + 7., Anchor.Z + 5.)) { continue; }
+            Top = FMath::Max(Top, Surface.Hi.Z);
+        }
+        if (Top < Feet.Z - 55.) { continue; }
+        bHasSupport = true;
+        if (CheckLanding(FVector(At.X, At.Y, Top))) { return true; }
+    }
+    return Reject(bHasSupport ? TEXT("拉拽路径被挡住") : TEXT("钩点附近没有安全落脚处"));
+}
+
+void AAfterglowWorkshop::ReleaseGrapple()
+{
+    ActiveGrappleAnchor.Reset();
+    GrappleCarryTime = Motion.Grounded ? 0. : .56;
+    Motion.VerticalSpeed = GrappleVelocity.Z;
+}
+
 FString AAfterglowWorkshop::NearbySocket() const
 {
     if (LevelNumber == 1 || InventoryCount() <= 0) { return {}; }
@@ -43,10 +140,10 @@ void AAfterglowWorkshop::HitPlayer(int32 Damage, const FVector& From)
     DirectionTime = .8;
     if (Blocked && Shield == 0)
     {
-        PlaySound(TEXT("Crystal"), Motion.Position, .65);
+        PlaySound(TEXT("Crystal"), Motion.Position, .70);
         Notify(TEXT("护甲破裂，脱离火线后按 4 使用电池"));
     }
-    if (!Health) { Notify(TEXT("机体停止运转，按 Esc 后选择重来本关")); }
+    if (!Health) { PlaySound(TEXT("Door"), Motion.Position, .55); Notify(TEXT("机体停止运转，按 Esc 后选择重来本关")); }
 }
 
 void AAfterglowWorkshop::ApplyArrivalLoadout()
@@ -70,36 +167,40 @@ void AAfterglowWorkshop::UpdateEncounter(double Dt, const TArray<FSeg>& SolidsNo
     if (LevelNumber > 1 && !bEliteStarted && (Motion.Position.X > -224. || bSelfTestMode))
     {
         bEliteStarted = true;
-        const TArray<FVector> Positions = LevelNumber == 2
-            ? TArray<FVector>{ FVector(224., 76., 0.), FVector(190., -117., 0.) }
-            : TArray<FVector>{ FVector(214., 99., 0.), FVector(198., -167., 0.), FVector(98., -202., 0.) };
+        TArray<FVector> Positions = NestLocations;
+        if (LevelNumber == 2) { Positions.SetNum(2); }
         Waves->StartElites(Positions, Level.Sockets.Num());
         Notify(TEXT("警报：带晶体的精英已进入检修区"));
+    }
+    for (int32 Index = 0; Index < NestLocations.Num(); ++Index)
+    {
+        const bool bOpening = Waves->bEliteEncounter && Waves->Crabs.IsValidIndex(Index) &&
+            Waves->Crabs[Index].State == ECrabState::Launch;
+        const double Open = bOpening ? FMath::Clamp(Waves->Crabs[Index].Elapsed / .18, 0., 1.) : 0.;
+        for (int32 Side = 0; Side < 2; ++Side)
+        {
+            AActor* Door = NestDoors[2 * Index + Side];
+            if (!Door) { continue; }
+            Door->SetActorScale3D(FVector(.197 * (1. - .97 * Open), .38, .003));
+            Door->SetActorLocation(NestLocations[Index] + FVector((Side ? 1. : -1.) * (10. + 9.7 * Open), 0., .4));
+        }
     }
     for (int32 Index = 0; Index < EliteAimLines.Num(); ++Index)
     {
         AActor* Line = EliteAimLines[Index];
         if (!Line) { continue; }
-        const bool bActive = Waves->bEliteEncounter && Waves->Crabs.IsValidIndex(Index) &&
-            Waves->Crabs[Index].Hp > 0 && Waves->Crabs[Index].BurstClock >= .75 && Waves->Crabs[Index].BurstClock < 1.64;
-        Line->SetActorHiddenInGame(!bActive);
-        if (bActive)
-        {
-            const FCrab& Crab = Waves->Crabs[Index];
-            const FVector Start = Crab.HeadCenter();
-            const FVector End = Crab.BurstTarget;
-            double Fraction = 1.;
-            for (const FSeg& Solid : SolidsNow)
-            {
-                const TOptional<double> Entry = BoxEntry(Start, End, Solid.Lo, Solid.Hi);
-                if (Entry.IsSet()) { Fraction = FMath::Min(Fraction, Entry.GetValue()); }
-            }
-            const FVector Delta = (End - Start) * Fraction;
-            Line->SetActorLocation(Start + Delta * .5);
-            Line->SetActorRotation(Delta.Rotation());
-            const double Width = Crab.BurstClock < 1.25 ? .005 : .012;
-            Line->SetActorScale3D(FVector(Delta.Size() * .01, Width, Width));
-        }
+        const int32 Slot = Index / 2;
+        const bool bTrail = Index % 2 != 0;
+        const bool bVisible = (Waves->bEliteEncounter || Waves->IsBossAlive()) && Waves->Rounds.IsValidIndex(Slot);
+        Line->SetActorHiddenInGame(!bVisible);
+        if (!bVisible) { continue; }
+        const auto& Round = Waves->Rounds[Slot];
+        const FVector Dir = Round.Velocity.GetSafeNormal();
+        Line->SetActorLocation(Round.Pos - Dir * (bTrail && !Round.bImpact ? 4. : 0.));
+        Line->SetActorRotation(Dir.Rotation()+FRotator(0.,0.,bTrail ? 45. : 0.));
+        const double Burst = .014 + Round.Age * .55;
+        Line->SetActorScale3D(Round.bImpact ? FVector(.008,Burst,.012) :
+            (bTrail ? FVector(.074,.006,.006) : FVector(.026,.018,.018)));
     }
     if (Waves->bEliteEncounter)
     {
@@ -107,43 +208,58 @@ void AAfterglowWorkshop::UpdateEncounter(double Dt, const TArray<FSeg>& SolidsNo
         {
             AActor* Crystal = BattleCrystals[Index];
             if (!Crystal || Waves->Crabs[Index].Hp > 0 || CollectedSources.Contains(Index) || !Crystal->IsHidden()) { continue; }
-            // Drop at the defeated enemy's floor position if the route stays clear; mounted or blocked kills use the recovery pad.
             const FVector Feet = Waves->Crabs[Index].Position;
-            const FVector Safe = Index == 0 ? FVector(220., 107., 12.) : FVector(113., -193., 12.);
-            FVector Drop(Feet.X, Feet.Y, 12.);
-            bool bBlocked = Feet.Z > 10. || FMath::Abs(Feet.X) > 295. || Feet.Y < -395. || Feet.Y > 215.;
-            for (const FSeg& Solid : SolidsNow)
+            const FVector Recovery = LevelNumber == 2 ? FVector(224., -152., 0.) :
+                (Index == 0 ? FVector(231., 95., 0.) : FVector(143., -210., 0.));
+            auto ClearFloor = [&](const FVector& At)
             {
-                if (IntersectsBody(Drop - FVector(0., 0., 12.), Solid.Lo, Solid.Hi))
+                if (At.X < -320. || At.X > 312. || At.Y < -411. || At.Y > 226.) { return false; }
+                bool bSupported = false;
+                for (const FSeg& Solid : SolidsNow)
                 {
-                    bBlocked = true;
-                    break;
+                    if (IntersectsBody(At, Solid.Lo, Solid.Hi)) { return false; }
+                    bSupported |= FMath::IsNearlyEqual(At.Z, Solid.Hi.Z, .1) &&
+                        At.X >= Solid.Lo.X + RADIUS && At.X <= Solid.Hi.X - RADIUS &&
+                        At.Y >= Solid.Lo.Y + RADIUS && At.Y <= Solid.Hi.Y - RADIUS;
+                }
+                return bSupported;
+            };
+            FVector DropFeet(Feet.X, Feet.Y, 0.);
+            if (Feet.Z > 10. || !ClearFloor(DropFeet))
+            {
+                DropFeet = Recovery;
+                if (!ClearFloor(DropFeet))
+                {
+                    bool bFound = false;
+                    for (double Radius : { 18., 36., 62., 92. })
+                    {
+                        for (int32 Point = 0; Point < 8 && !bFound; ++Point)
+                        {
+                            const double Angle = PI * Point / 4.;
+                            const FVector At = Recovery + Radius * FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.);
+                            if (ClearFloor(At)) { DropFeet = At; bFound = true; }
+                        }
+                        if (bFound) { break; }
+                    }
+                    if (!bFound) { DropFeet = Level.Spawn; }
                 }
             }
-            Crystal->SetActorLocation(bBlocked ? Safe : Drop);
+            Crystal->SetActorLocation(DropFeet + FVector(0., 0., 12.));
             Crystal->SetActorHiddenInGame(false);
             PlaySound(TEXT("Crystal"), Crystal->GetActorLocation());
-            Notify(TEXT("精英掉落了晶体，靠近紫色样本按 E 拾取"));
+            Notify(TEXT("精英掉落了晶体，靠近蓝色晶体按 E 拾取"));
         }
     }
-    if (BossIntroTime > 0.)
+    if (bReinforcementActive && !Waves->Crabs.ContainsByPredicate([](const FCrab& Crab)
     {
-        if (IntroSilhouette) { IntroSilhouette->SetActorHiddenInGame(BossIntroTime > 2.1 || BossIntroTime < .65); }
-        if (IntroGate) { IntroGate->SetActorLocation(FVector(252., 55., 48. + 99. * FMath::Clamp((1.4 - BossIntroTime) / 1.4, 0., 1.))); }
-        const double Before = BossIntroTime;
-        BossIntroTime = FMath::Max(0., BossIntroTime - Dt);
-        if (Before > 1.5 && BossIntroTime <= 1.5)
-        {
-            PlaySound(TEXT("Latch"), FVector(280., 55., 24.), .6);
-            Notify(TEXT("闸门变形了，退至侧边掩体"));
-        }
-        if (BossIntroTime <= 0.)
-        {
-            if (IntroSilhouette) { IntroSilhouette->SetActorHiddenInGame(true); }
-            if (IntroGate) { IntroGate->SetActorLocation(FVector(252., 55., 147.)); }
-            Waves->StartBoss(FVector(266., 55., 0.));
-            Notify(TEXT("守塔巨蟹  /  避开跳砸，趁护甲开启时反击"));
-        }
+        return Crab.Hp > 0 && (Crab.State == ECrabState::Active || Crab.State == ECrabState::Launch);
+    }))
+    {
+        bReinforcementActive = false;
+        bUnlocked = true;
+        SetSignal(LensMint);
+        PlaySound(TEXT("Door"), Level.DoorCenter);
+        Notify(TEXT("增援已清除。冷库维修门开启。"));
     }
     if (AttackMarker)
     {
@@ -153,7 +269,73 @@ void AAfterglowWorkshop::UpdateEncounter(double Dt, const TArray<FSeg>& SolidsNo
         {
             AttackMarker->SetActorLocation(Waves->SlamCenter + FVector(0., 0., .6));
             const double Diameter = FCrabWaves::SlamRadius * .02;
-            AttackMarker->SetActorScale3D(FVector(Diameter, Diameter, .005));
+            AttackMarker->SetActorScale3D(FVector(Diameter, Diameter, .004));
         }
+        const bool bBossAlive = Waves->bBossFight && Waves->Crabs.IsValidIndex(0) && Waves->Crabs[0].Hp > 0;
+        if (!bBossAlive) { ImpactPulse = 0.; }
+        if (bBossAlive && Waves->bSlamCommitted && LastSlamClock < FCrabWaves::SlamImpactTime &&
+            Waves->SlamClock >= FCrabWaves::SlamImpactTime)
+        {
+            ImpactPulse = .44;
+        }
+        LastSlamClock = Waves->SlamClock;
+        const bool bImpact = ImpactPulse > 0. && bBossAlive;
+        const double Flight = FMath::Clamp(1. - ImpactPulse / .44, 0., 1.);
+        const double Radius = bMark ? FCrabWaves::SlamRadius : FCrabWaves::SlamRadius * (.77 + .64 * Flight);
+        const bool bSpecial = Waves->IsSpecialVisible();
+        const bool bBeam = Waves->BossAttack == FCrabWaves::EBossAttack::Beam;
+        const bool bFiring = Waves->SlamClock >= FCrabWaves::SpecialFire;
+        for (int32 Index = 0; Index < SlamRingPieces.Num(); ++Index)
+        {
+            AActor* Piece = SlamRingPieces[Index];
+            if (bSpecial)
+            {
+                const FVector Origin = Waves->SpecialOrigin;
+                Piece->SetActorHiddenInGame(false);
+                if (bBeam)
+                {
+                    const FVector Ray = Waves->BeamEnd - Origin;
+                    if (Index >= 3 || Ray.IsNearlyZero())
+                    {
+                        Piece->SetActorHiddenInGame(true);
+                        continue;
+                    }
+                    const FVector Side = FVector::CrossProduct(FVector::UpVector, Ray.GetSafeNormal());
+                    const FVector Center = Origin + Ray * .5;
+                    const FVector TraceOffset = Side * (Index == 1 ? -FCrabWaves::BeamHalfWidth : FCrabWaves::BeamHalfWidth);
+                    Piece->SetActorLocation(Index == 0 && bFiring ? Center :
+                        Center + (Index == 0 ? FVector::ZeroVector : TraceOffset) - FVector(0., 0., 18.1));
+                    Piece->SetActorRotation(Ray.Rotation());
+                    Piece->SetActorScale3D(FVector(Ray.Size() * .01, Index == 0 && bFiring ? .075 : .016,
+                        Index == 0 && bFiring ? .045 : .008));
+                    ApplyMaterial(Piece, bFiring ? LensMint : LensAmber);
+                    continue;
+                }
+                const double Angle = 2. * PI * Index / SlamRingPieces.Num();
+                const double WaveRadius = Waves->ShockwaveRadius(Waves->SlamClock);
+                const FVector Crest = Origin + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.) * WaveRadius;
+                if (BlocksView(Origin, Crest, SolidsNow, FString()))
+                {
+                    Piece->SetActorHiddenInGame(true);
+                    continue;
+                }
+                const double Flicker = .7 + .3 * FMath::Sin(Angle * 9. - Waves->SlamClock * 28.);
+                Piece->SetActorLocation(Crest + FVector(0., 0., bFiring ? 1.4 * Flicker : 0.));
+                Piece->SetActorRotation(FRotator(0., FMath::RadiansToDegrees(Angle) + 90., 0.));
+                Piece->SetActorScale3D(FVector(WaveRadius * .002, bFiring ? .12 * Flicker : .04, bFiring ? .03 * Flicker : .008));
+                ApplyMaterial(Piece, bFiring ? LensMint : LensAmber);
+                continue;
+            }
+            Piece->SetActorHiddenInGame(!bMark && !bImpact);
+            if (!bMark && !bImpact) { continue; }
+            const double Angle = 2. * PI * Index / SlamRingPieces.Num();
+            const double Pulse = .65 + .35 * FMath::Sin(Waves->SlamClock * 22. - Angle * 3.);
+            const FVector Offset(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, bMark ? 1.3 : 1.3 + 4. * Flight);
+            Piece->SetActorLocation(Waves->SlamCenter + Offset);
+            Piece->SetActorRotation(FRotator(0., FMath::RadiansToDegrees(Angle) + 90., 0.));
+            Piece->SetActorScale3D(FVector(Radius * .00195, bMark ? .022 + .012 * Pulse : .035 * (1. - Flight), .01));
+            ApplyMaterial(Piece, bMark && Pulse < .73 ? Amber : LensAmber);
+        }
+        ImpactPulse = FMath::Max(0., ImpactPulse - Dt);
     }
 }

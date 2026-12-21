@@ -140,12 +140,12 @@ namespace Afterglow
         void Launch(const FString& InWeapon, FVector Muzzle, const FVector& Eye, const FVector& Forward,
                     const TArray<FSeg>& Solids, FCrabWaves* Waves);
         void Update(double dt, const TArray<FSeg>& Solids, FCrabWaves* Waves);
-        void Land(const FProjectile& P, const FVector& Point, int32 CrabIndex, FCrabWaves* Waves);
+        void Land(const FProjectile& P, const FVector& Point, int32 CrabIndex, bool bHeadshot, FCrabWaves* Waves);
         bool HasActive() const { return ActiveList.Num() > 0; }
 
         // Returns true if anything (wall or crab) was hit before Reach; OutCrab = -1 for geometry.
         static bool FirstImpact(const FVector& Origin, const FVector& Dir, double Reach, const TArray<FSeg>& Solids,
-                                FCrabWaves* Waves, double& OutDistance, int32& OutCrab);
+                                FCrabWaves* Waves, double& OutDistance, int32& OutCrab, bool& bHeadshot);
         static FVector Advance(const FVector& Point, const FVector& Dir, double Distance)
         {
             return Point + Dir * Distance;

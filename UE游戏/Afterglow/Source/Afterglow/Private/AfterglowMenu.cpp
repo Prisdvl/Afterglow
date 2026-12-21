@@ -1,5 +1,7 @@
 // Slate menu overlay for the title, pause and level-results screens.
 #include "AfterglowMenu.h"
+#include "Rendering/DrawElements.h"
+#include "Widgets/SLeafWidget.h"
 #include "AfterglowLevels.h"
 #include "Brushes/SlateColorBrush.h"
 #include "Brushes/SlateDynamicImageBrush.h"
@@ -12,6 +14,7 @@
 #include "InputCoreTypes.h"
 #include "Misc/Paths.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SSpinBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -21,8 +24,6 @@
 
 namespace
 {
-    const TCHAR* const LOOK_PERCENTS[8] = { TEXT("41%"), TEXT("59%"), TEXT("76%"), TEXT("100%"), TEXT("129%"), TEXT("171%"), TEXT("224%"), TEXT("282%") };
-
     FString TimeText(double Seconds, bool bHundredths)
     {
         Seconds = FMath::Max(0., Seconds);
@@ -36,10 +37,60 @@ namespace
         return FString::Printf(TEXT("%02d:%02d"), Minutes, WholeSeconds);
     }
 
-    FString SensitivityText(int32 Index)
+    class SPrismDisplay final : public SLeafWidget
     {
-        return LOOK_PERCENTS[FMath::Clamp(Index, 0, 7)];
-    }
+    public:
+        SLATE_BEGIN_ARGS(SPrismDisplay) {}
+        SLATE_END_ARGS()
+        void Construct(const FArguments&) { ForceVolatile(true); }
+        virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(1.,1.); }
+        virtual int32 OnPaint(const FPaintArgs&, const FGeometry& G, const FSlateRect&,
+            FSlateWindowElementList& Draw, int32 Layer, const FWidgetStyle&, bool) const override
+        {
+            const FVector2f D(G.GetLocalSize());
+            const FVector2f Origin(D.X*.735f,D.Y*.48f);
+            const float R = FMath::Min(D.X*.19f,D.Y*.33f);
+            const float T = float(FMath::Fmod(FPlatformTime::Seconds(), 600.));
+            const FLinearColor Ice(.28f,.89f,1.f,.84f), Sun(1.f,.54f,.14f,1.f);
+            auto Line = [&](FVector2f A, FVector2f B, FLinearColor Color, float Width=1.f)
+            {
+                TArray<FVector2f> Points{Origin+A*R,Origin+B*R};
+                FSlateDrawElement::MakeLines(Draw,Layer,G.ToPaintGeometry(),Points,ESlateDrawEffect::None,Color,true,Width);
+            };
+            for (int32 I=0; I<120; ++I)
+            {
+                float A = PI*I/60.f;
+                const FVector2f V(FMath::Cos(A),FMath::Sin(A));
+                Line(V*.97f,V*(I%10==0 ? .90f : .948f),I%10==0 ? Sun : FLinearColor(.36f,.79f,1.f,.46f));
+                if (I%30<24)
+                {
+                    A+=T*0.10472f;
+                    Line(FVector2f(FMath::Cos(A),FMath::Sin(A))*.84f,
+                         FVector2f(FMath::Cos(A+PI/60.f),FMath::Sin(A+PI/60.f))*.84f,
+                         FLinearColor(.2f,.68f,.93f,.32f));
+                }
+            }
+            const FVector2f Apex(0,-.73f), Foot(0,.73f);
+            auto Rim = [&](float A){return FVector2f(.52f*FMath::Cos(A),.17f*FMath::Sin(A));};
+            for(int32 I=0;I<6;I++)
+            {
+                const float A = I*PI/3.f+T*.15708f;
+                const FVector2f P=Rim(A);
+                auto C=Ice; C.A=FMath::Sin(A)>0 ? .97f : .32f;
+                Line(P,Apex,C,1.8f); Line(P,Foot,C,1.8f); Line(P,Rim(A+PI/3.f),C,1.6f);
+            }
+            Line({-1.26f,0},{0,0},FLinearColor(1.f,.46f,.07f,.15f),11.f);
+            Line({-1.26f,0},{0,0},Sun,2.f);
+            for (int32 I=-1;I<=1;I++)
+            {
+                const FVector2f End(1.28f,.33f*I);
+                Line({0,0},End,I==0?Sun:Ice,1.6f);
+                const float Progress=FMath::Frac(T*.6f+.26f*I+1.f);
+                Line(End*Progress,End*(Progress+.042f),FLinearColor::White,4.f);
+            }
+            return Layer;
+        }
+    };
 
     class SAfterglowMenuWidget : public SCompoundWidget
     {
@@ -59,6 +110,8 @@ namespace
             Actions = Acts;
             bAllowEscapeClose = InArgs._AllowEscapeClose;
 
+            ConsolePlate = MakeShared<FSlateDynamicImageBrush>(
+                FName(*(FPaths::ProjectContentDir() / TEXT("UI/Story/OperationsPlate.png"))), FVector2D(620.,620.));
             FontPath = FPaths::ProjectContentDir() / TEXT("UI/Fonts/DroidSansFallback.ttf");
             const FLinearColor Gold(0.96, 0.76, 0.38, 1.f);
             const FLinearColor Teal(0.38, 0.93, 0.80, 1.f);
@@ -83,7 +136,7 @@ namespace
                                                   bool bPrimary, float Width, float Height) -> TSharedRef<SWidget>
             {
                 const FLinearColor Background = !bEnabled ? FLinearColor(0.055, 0.075, 0.095, 1.f)
-                    : (bPrimary ? FLinearColor(0.19, 0.62, 0.54, 1.f) : FLinearColor(0.075, 0.15, 0.19, 1.f));
+                    : (bPrimary ? FLinearColor(0.12, 0.49, 0.70, 1.f) : FLinearColor(0.075, 0.15, 0.19, 1.f));
                 const FLinearColor TextColor = !bEnabled ? FLinearColor(0.28, 0.34, 0.38, 1.f)
                     : (bPrimary ? FLinearColor(1.f, 1.f, 1.f, 1.f) : Pale);
                 return SNew(SBox).WidthOverride(Width).HeightOverride(Height)
@@ -91,13 +144,13 @@ namespace
                     SNew(SButton)
                     .ButtonColorAndOpacity(Background)
                     .IsEnabled(bEnabled)
-                    .HAlign(HAlign_Center)
+                    .HAlign(HAlign_Left)
                     .VAlign(VAlign_Center)
-                    .ContentPadding(FMargin(6.f, 0.f))
+                    .ContentPadding(FMargin(20.f, 0.f))
                     .OnClicked_Lambda([OnClick]() { if (OnClick) { OnClick(); } return FReply::Handled(); })
                     [
                         SNew(STextBlock)
-                        .Text(FText::FromString(Label))
+                        .Text(FText::FromString((bPrimary ? FString(TEXT("▶    ")) : FString(TEXT("│    "))) + Label))
                         .Font(FSlateFontInfo(FontPath, 20.f))
                         .ColorAndOpacity(FSlateColor(TextColor))
                     ]
@@ -127,8 +180,9 @@ namespace
 
             if (Model.Type == EAfterglowMenuType::Main)
             {
-                AddRow(Column, MakeText(TEXT("余光计划"), 68.f, Gold, ETextJustify::Center), 0.f, -4.f);
-                AddRow(Column, MakeText(TEXT("A F T E R G L O W"), 16.f, Teal, ETextJustify::Center), 0.f, 6.f);
+                AddRow(Column, MakeText(TEXT("O R B I T A L    /    0 7       ───────      光学实验室"), 15.f, Teal, ETextJustify::Center), 0.f, 14.f);
+                AddRow(Column, MakeText(TEXT("余光计划"), 72.f, Pale, ETextJustify::Center), 0.f, -4.f);
+                AddRow(Column, MakeText(TEXT("A F T E R G L O W    /    最后一束光"), 20.f, Gold, ETextJustify::Center), 0.f, 6.f);
                 AddRow(Column, MakeText(TEXT("空间站失联。实验室里，最后一台维修机器人醒了。"), 17.f, Pale, ETextJustify::Center), 0.f, 20.f);
 
                 AddRow(Column, MakeButton(TEXT("开始游戏"), [Acts]() { if (Acts.StartLevel) { Acts.StartLevel(1); } },
@@ -136,7 +190,7 @@ namespace
                 AddRow(Column, MakeButton(TEXT("继续游戏"), [Acts]() { if (Acts.Continue) { Acts.Continue(); } },
                     Model.bHasProgress, false, ButtonWidth, 58.f), 0.f, 16.f);
 
-                AddRow(Column, MakeText(TEXT("选择已解锁的区域"), 15.f, Dim, ETextJustify::Center), 0.f, 6.f);
+                AddRow(Column, MakeText(TEXT("───    任务区域    /    S E C T O R S    ───"), 15.f, Dim, ETextJustify::Center), 0.f, 6.f);
                 for (int32 Level = 1; Level <= Model.NumLevels; ++Level)
                 {
                     const FLevelConfig& Config = GetLevel(Level);
@@ -162,7 +216,7 @@ namespace
                     const FString Label = FString::Printf(TEXT("%02d  %s      %s"), Level, *Config.Name, *Status);
                     const int32 ClickLevel = Level;
                     AddRow(Column, MakeButton(Label, [Acts, ClickLevel]() { if (Acts.StartLevel) { Acts.StartLevel(ClickLevel); } },
-                        bUnlocked, false, ButtonWidth + 30.f, 50.f), 0.f, 6.f);
+                        bUnlocked, false, ButtonWidth, 50.f), 0.f, 6.f);
                 }
 
                 AddRow(Column, MakeButton(TEXT("退出游戏"), [Acts]() { if (Acts.Quit) { Acts.Quit(); } },
@@ -171,42 +225,35 @@ namespace
             }
             else if (Model.Type == EAfterglowMenuType::Pause)
             {
-                AddRow(Column, MakeText(TEXT("暂 停"), 52.f, Gold, ETextJustify::Center), 0.f, 2.f);
+                AddRow(Column, MakeText(TEXT("///   AFTERGLOW      /      SYSTEM   HOLD     ──────   Ⅱ"), 14.f, Gold, ETextJustify::Left), 0.f, 16.f);
+                AddRow(Column, MakeText(TEXT("战术暂停"), 39.f, Teal, ETextJustify::Center), 0.f, 2.f);
                 const FLevelConfig& Config = GetLevel(Model.Level);
                 AddRow(Column, MakeText(FString::Printf(TEXT("%s  /  %s"), *Config.HudTitle, *Config.Name), 17.f, Dim, ETextJustify::Center), 0.f, 18.f);
-                AddRow(Column, MakeButton(TEXT("继续"), [Acts]() { if (Acts.Resume) { Acts.Resume(); } },
+                AddRow(Column, MakeButton(TEXT("继续游戏"), [Acts]() { if (Acts.Resume) { Acts.Resume(); } },
                     true, true, ButtonWidth, 58.f), 0.f, 9.f);
-                AddRow(Column, MakeButton(TEXT("重来本关"), [Acts]() { if (Acts.Restart) { Acts.Restart(); } },
+                AddRow(Column, MakeButton(TEXT("重玩关卡"), [Acts]() { if (Acts.Restart) { Acts.Restart(); } },
                     true, false, ButtonWidth, 54.f), 0.f, 9.f);
 
-                TSharedPtr<int32> LookState = MakeShared<int32>(FMath::Clamp(Model.LookIndex, 0, 7));
-                TSharedPtr<STextBlock> LookValue = MakeText(SensitivityText(*LookState), 22.f, Teal, ETextJustify::Center);
-                LookText = LookValue;
-                auto AdjustLook = [Acts, LookState, LookValue](int32 Delta)
+                LookPercent = MakeShared<int32>(FMath::Clamp(Model.LookIndex, 10, 300));
+                const TSharedPtr<int32> LookState = LookPercent;
+                const auto ApplyLook = [Acts, LookState](int32 NewValue)
                 {
-                    *LookState = FMath::Clamp(*LookState + Delta, 0, 7);
-                    LookValue->SetText(FText::FromString(SensitivityText(*LookState)));
+                    *LookState = FMath::Clamp(NewValue, 10, 300);
                     if (Acts.SetLookIndex) { Acts.SetLookIndex(*LookState); }
                 };
                 TSharedRef<SHorizontalBox> LookRow = SNew(SHorizontalBox)
-                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 14.f, 0.f)
+                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 12.f, 0.f)
+                    [ MakeText(TEXT("鼠标灵敏度 %"), 17.f, Pale, ETextJustify::Left) ]
+                    + SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
                     [
-                        MakeText(TEXT("鼠标灵敏度"), 17.f, Pale, ETextJustify::Left)
-                    ]
-                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                    [
-                        MakeMiniButton(TEXT("-"), [AdjustLook]() { AdjustLook(-1); })
-                    ]
-                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10.f, 0.f)
-                    [
-                        SNew(SBox).WidthOverride(74.f).HAlign(HAlign_Center)
-                        [
-                            LookValue.ToSharedRef()
-                        ]
-                    ]
-                    + SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
-                    [
-                        MakeMiniButton(TEXT("+"), [AdjustLook]() { AdjustLook(1); })
+                        SNew(SSpinBox<int32>)
+                        .Font(FSlateFontInfo(FontPath, 19.f)).MinDesiredWidth(155.f)
+                        .ContentPadding(FMargin(14.f, 6.f))
+                        .MinValue(10).MaxValue(300).MinSliderValue(10).MaxSliderValue(300)
+                        .Delta(1).AlwaysUsesDeltaSnap(true)
+                        .Value_Lambda([LookState]() { return *LookState; })
+                        .OnValueCommitted_Lambda([ApplyLook](int32 Value, ETextCommit::Type) { ApplyLook(Value); })
+                        .OnEndSliderMovement_Lambda([ApplyLook](int32 Value) { ApplyLook(Value); })
                     ];
                 AddRow(Column, LookRow, 6.f, 16.f);
 
@@ -245,12 +292,6 @@ namespace
                 AddStat(TEXT("能量余量"), FString::Printf(TEXT("%d / %d"), Model.Energy, Model.MaxEnergy));
                 AddRow(Column, Stats, 2.f, 14.f);
 
-                if (Config.bFinalLevel)
-                {
-                    const FString ImagePath = FPaths::ProjectContentDir() / TEXT("UI/Story/Reflection.png");
-                    ReflectionImage = MakeUnique<FSlateDynamicImageBrush>(FName(*ImagePath), FVector2D(105., 105.));
-                    AddRow(Column, SNew(SImage).Image(ReflectionImage.Get()), 0.f, 10.f);
-                }
                 if (!Model.FinalLine.IsEmpty())
                 {
                     AddRow(Column, SNew(SBox).WidthOverride(530.f)
@@ -288,13 +329,17 @@ namespace
                     SNew(SBorder)
                     .BorderImage(bMainMenu ? &MainBackdropBrush : &BackdropBrush)
                 ]
-                + SOverlay::Slot().HAlign(bMainMenu ? HAlign_Left : HAlign_Center).VAlign(VAlign_Center).Padding(bMainMenu ? FMargin(90.f, 0.f, 0.f, 0.f) : FMargin(0.f))
+                + SOverlay::Slot()
+                [
+                    SNew(SPrismDisplay).Visibility(bMainMenu ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
+                ]
+                + SOverlay::Slot().HAlign(bMainMenu ? HAlign_Left : HAlign_Center).VAlign(VAlign_Center).Padding(bMainMenu ? FMargin(60.f, 0.f, 0.f, 0.f) : FMargin(0.f))
                 [
                     SNew(SBorder)
-                    .BorderImage(bMainMenu ? &MainPanelBrush : &PanelBrush)
-                    .Padding(FMargin(44.f, 34.f))
+                    .BorderImage(bMainMenu ? static_cast<const FSlateBrush*>(&MainPanelBrush) : static_cast<const FSlateBrush*>(ConsolePlate.Get()))
+                    .Padding(FMargin(52.f, 40.f, 96.f, 47.f))
                     [
-                        SNew(SBox).WidthOverride(650.f)
+                        SNew(SBox).WidthOverride(bMainMenu ? 534.f : 540.f)
                         [
                             Column
                         ]
@@ -305,10 +350,7 @@ namespace
 
         void UpdateLook(int32 Index)
         {
-            if (LookText.IsValid())
-            {
-                LookText->SetText(FText::FromString(SensitivityText(Index)));
-            }
+            if (LookPercent) { *LookPercent = FMath::Clamp(Index, 10, 300); }
         }
 
         virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -328,11 +370,12 @@ namespace
         bool bAllowEscapeClose = false;
         FString FontPath;
         TUniquePtr<FSlateDynamicImageBrush> ReflectionImage;
-        TSharedPtr<STextBlock> LookText;
-        FSlateColorBrush BackdropBrush = FSlateColorBrush(FLinearColor(0.006f, 0.013f, 0.022f, 0.94f));
-        FSlateColorBrush MainBackdropBrush = FSlateColorBrush(FLinearColor(.004f, .012f, .026f, .45f));
-        FSlateColorBrush MainPanelBrush = FSlateColorBrush(FLinearColor(0.01f, 0.025f, 0.04f, 0.72f));
-        FSlateColorBrush PanelBrush = FSlateColorBrush(FLinearColor(0.022f, 0.047f, 0.068f, 0.98f));
+        TSharedPtr<int32> LookPercent;
+        FSlateColorBrush BackdropBrush = FSlateColorBrush(FLinearColor(0.006f, 0.013f, 0.022f, 0.68f));
+        FSlateColorBrush MainBackdropBrush = FSlateColorBrush(FLinearColor(.002f, .009f, .022f, .86f));
+        FSlateColorBrush MainPanelBrush = FSlateColorBrush(FLinearColor(.004f, .015f, .028f, .91f));
+        TSharedPtr<FSlateDynamicImageBrush> ConsolePlate;
+        FSlateColorBrush PanelBrush = FSlateColorBrush(FLinearColor(0.015f, 0.041f, 0.061f, 0.94f));
     };
 }
 

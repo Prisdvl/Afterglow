@@ -22,6 +22,8 @@ namespace Afterglow
         FString Subtitle;
         FString HudTitle;
 
+        FVector2D Splitter = FVector2D::ZeroVector;
+        TArray<FVector2D> Drains;
         FVector2D Source = FVector2D(-730., -400.);
         TArray<FVector2D> Mirrors;
         TArray<int32> Initial;
@@ -62,7 +64,7 @@ namespace Afterglow
 
     // Generalized beam trace. Orientations and bCrystalEnabled are indexed by mirror/crystal respectively.
     AFTERGLOW_API FTraceResult TraceLevel(const FLevelConfig& Config, const TArray<int32>& Orientations,
-                                          const TArray<bool>& bCrystalEnabled);
+                                          const TArray<bool>& bCrystalEnabled, int32 Channel = 0);
 
     // One-shot level/menu request consumed by the next AAfterglowWorkshop::InitSession.
     AFTERGLOW_API void RequestFlow(bool bShowMainMenu, int32 Level = 1);

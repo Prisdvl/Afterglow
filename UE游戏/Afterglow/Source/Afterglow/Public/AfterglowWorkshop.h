@@ -13,6 +13,10 @@
 #include "AfterglowWorkshop.generated.h"
 
 class APlayerController;
+class ULevel;
+class ULevelStreamingDynamic;
+class ASceneCapture2D;
+class UTextureRenderTarget2D;
 class UCameraComponent;
 class UUserWidget;
 class UTextRenderComponent;
@@ -21,6 +25,7 @@ class USoundBase;
 class SWidget;
 class STextBlock;
 class SProgressBar;
+struct FSlateDynamicImageBrush;
 
 using namespace Afterglow;
 
@@ -68,6 +73,17 @@ protected:
 
 private:
     void BuildActorMap();
+    void PreloadAdjacentRoom();
+    bool IsAdjacentRoomReady() const;
+    void CrossIntoAdjacentRoom();
+    void UpdateReflection(const FVector& Eye, const FVector& Forward);
+    ULevel* RoomLevel = nullptr;
+    ULevelStreamingDynamic* AdjacentRoom = nullptr;
+    int32 StreamedLevelNumber = 0;
+    TArray<TWeakObjectPtr<AActor>> RuntimeRoomActors;
+    AActor* MirrorBody = nullptr;
+    ASceneCapture2D* MirrorCapture = nullptr;
+    UPROPERTY() TObjectPtr<UTextureRenderTarget2D> MirrorTarget;
     void BuildStoryProps();
     void BeginFinalEncounter();
     void ResetSession();
@@ -136,6 +152,20 @@ private:
     TArray<FSeg> Fixtures;
     TArray<FSeg> LidColliders;
     TArray<AActor*> Segments;
+    TArray<FVector> NestLocations;
+    TArray<AActor*> NestDoors;
+    TArray<AActor*> BeamHalos;
+    TArray<AActor*> FluxParticles;
+    int32 Channel = 0;
+    AActor* SplitterBlade = nullptr;
+    TArray<class APointLight*> ZoneLights;
+    TArray<TWeakObjectPtr<class APointLight>> CeilingLights;
+    bool bWarningLamps = false;
+    void SetChannel(int32 Value);
+    void UpdateZoneLights(double Time);
+    class APointLight* RefractionLight = nullptr;
+    UPROPERTY(Transient)
+    UMaterialInterface* BeamCore = nullptr;
     TArray<AActor*> Meter;
     TArray<AActor*> Cable;
     bool bNightWatch = false;
@@ -189,9 +219,9 @@ private:
     TMap<FString, int32> Ammo;
     TMap<FString, int32> ReserveAmmo;
     double ReloadTime = 0.;
-    double DashTime = 0.;
-    double DashCooldown = 0.;
-    FVector2D DashAxes = FVector2D(1., 0.);
+    FVector2D RunDrive = FVector2D::ZeroVector;
+    double MeasuredGroundSpeed = 0.;
+    double SlideYaw = 0.;
     bool bCacheFound = false;
     static constexpr int32 MaxShield = MAX_HEALTH / 2;
     static constexpr int32 MaxBatteries = 4;
@@ -199,24 +229,57 @@ private:
     int32 Batteries = 2;
     double BatteryTime = 0.;
     double TacticalCooldown = 0.;
-    double SlideTime = 0.;
+    double SlideSpeed = 0.;
+    double SlideElapsed = 0.;
+    double SlideBoostCooldown = 0.;
+    double SlideAirSpeed = 0.;
+    double CrouchBlend = 0.;
     double InspectTime = 0.;
-    bool bGrapple = false;
     bool bArrivedByCorridor = false;
-    bool bTacticalSelected = false;
     bool bEliteStarted = false;
-    double DashMultiplier = 2.75;
     int32 HintStage = 0;
     TArray<FString> CarriedWeapons;
     FString ArrivalWeapon;
-    TArray<FVector> GrappleTargets;
+    bool ResolveGrapple(const FVector& Feet, const FVector& Eye, const FVector& Forward,
+                        const TArray<FSeg>& Solids, FVector& Anchor, FVector& Landing,
+                        FString* Failure = nullptr) const;
+    AActor* GrappleCable = nullptr;
+    TOptional<FVector> ActiveGrappleAnchor;
+    FVector GrappleVelocity = FVector::ZeroVector;
+    double GrappleRopeLength = 0.;
+    double GrapplePullTime = 0.;
+    double GrappleCarryTime = 0.;
+    void ReleaseGrapple();
+    double GrappleAimTimer = 0.;
+    bool bGrappleTargetReady = false;
+    FVector LastStableFeet = FVector::ZeroVector;
+    FVector AuditEntry = FVector::ZeroVector;
+    bool bAuditWalkingArrival = false;
+    double AuditWalkElapsed = 0.;
     TArray<AActor*> BattleCrystals;
     TArray<AActor*> EliteAimLines;
     AActor* AttackMarker = nullptr;
-    AActor* IntroGate = nullptr;
-    AActor* IntroSilhouette = nullptr;
+    AActor* SafetyRelay = nullptr;
+    TArray<AActor*> SlamRingPieces;
+    double ImpactPulse = 0.;
+    double LastSlamClock = 0.;
+    double MoveBobPhase = 0.;
+    double MoveBobAmount = 0.;
+    double LandingDip = 0.;
+    double UseMotion = 0.;
+    double BaseFov = 90.;
+    bool bRelayConfirmed = false;
+    bool bReinforcementActive = false;
     TArray<AActor*> AmmoCaches;
+    void GrantReserveAmmo(int32 PistolRounds, int32 EnergyRounds);
+    void SetSupplyAvailable(AActor* Supply, bool bAvailable);
     double BossIntroTime = 0.;
+    double BossEntryGrace = 0.;
+    class APointLight* BossIntroCoreLight = nullptr;
+    int32 IntroCaptureFrame = 0;
+    double IntroCaptureTail = .46;
+    bool bCaptureBossIntro = false;
+    void UpdateBossIntro(double Dt, bool bSkip);
     double DirectionTime = 0.;
     FString DamageDirection;
     FString HitFeedback;
@@ -238,7 +301,7 @@ private:
     int32 CableCount = 0;
     FString Note;
     double NoteTime = 0.;
-    int32 LookIndex = 3;
+    int32 LookIndex = 100;
     TSet<FKey> PreviousKeys;
 
     // ------------------------------------------------------------------ campaign flow and menus
@@ -256,16 +319,26 @@ private:
     TSharedPtr<FAfterglowMenu> Menu;
     TSharedPtr<SWidget> HudRoot;
     TSharedPtr<STextBlock> HudObjective;
+    TSharedPtr<STextBlock> HudCompass;
+    TSharedPtr<class SBorder> DefeatBanner;
+    TSharedPtr<STextBlock> HudZoneData;
+    TSharedPtr<STextBlock> HudOptics;
     TSharedPtr<STextBlock> HudPrompt;
+    TSharedPtr<STextBlock> HudActionText;
+    TSharedPtr<SWidget> HudActionCard;
     TSharedPtr<SWidget> HudSubtitlePanel;
     TSharedPtr<STextBlock> HudSubtitle;
     TSharedPtr<STextBlock> HudReadout;
+    TSharedPtr<STextBlock> HudAmmoLarge;
+    TSharedPtr<FSlateDynamicImageBrush> HudWeaponPlate;
+    TSharedPtr<FSlateDynamicImageBrush> HudPistolIcon;
+    TSharedPtr<FSlateDynamicImageBrush> HudOpsPlate;
     TSharedPtr<SProgressBar> HudShield;
     TSharedPtr<SProgressBar> HudBattery;
     TSharedPtr<SProgressBar> HudTactical;
     TSharedPtr<STextBlock> HudCombat;
     TSharedPtr<SProgressBar> HudHealth;
-    TSharedPtr<SProgressBar> HudDash;
+    TSharedPtr<SProgressBar> HudGroundSpeed;
     TSharedPtr<SProgressBar> HudBoss;
     TFunction<void()> PendingMenuAction;
 

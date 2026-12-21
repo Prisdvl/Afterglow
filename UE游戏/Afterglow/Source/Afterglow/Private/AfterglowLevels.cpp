@@ -10,6 +10,7 @@ namespace Afterglow
         {
             FLevelConfig C;
             C.Id = 1;
+            C.Drains = { FVector2D(-350.,-535.) };
             C.MapName = TEXT("/Game/Maps/AfterglowNightWatchExterior");
             C.Key = TEXT("workshop");
             C.Name = TEXT("夜班工坊");
@@ -17,7 +18,7 @@ namespace Afterglow
             C.HudTitle = TEXT("LAB 01");
             C.Source = SOURCE;
             C.Mirrors = { FVector2D(-350., -400.), FVector2D(-350., 300.), FVector2D(350., 300.), FVector2D(350., -200.) };
-            C.Initial = { 1, 0, 0, 1 };
+            C.Initial = { 1, 1, 0, 0 };
             C.Sockets = { CRYSTAL };
             C.CrystalPickups = { PICKUP };
             C.Receivers = { RECEIVER };
@@ -27,7 +28,7 @@ namespace Afterglow
             C.Hints = {
                 TEXT("沿着琥珀色箱子爬上工作台，前往样本区。"),
                 TEXT("把晶体带到工作台上的紫色插槽。"),
-                TEXT("让光束反射两次，再经过晶体。") };
+                TEXT("让光束连续转向，再经过晶体。") };
             C.StoryOverrides = {
                 { TEXT("wake"), TEXT("值班记录停在凌晨零点。空间站失联了，实验室的备用电源把我唤醒。\n我的任务只有一条：把最后一束光送回主控塔。发出任务的人，没有留下名字。"), 9.0 },
                 { TEXT("exit"), TEXT("维修走廊重新亮起。门后还有一间实验室。"), 3.0 }
@@ -41,6 +42,8 @@ namespace Afterglow
         {
             FLevelConfig C;
             C.Id = 2;
+            C.Splitter = FVector2D(-225.,0.);
+            C.Drains = { FVector2D(-225.,-245.), FVector2D(-450.,-535.) };
             C.MapName = TEXT("/Game/Maps/AfterglowLevel2");
             C.Key = TEXT("cryo");
             C.Name = TEXT("低温样本库");
@@ -48,13 +51,13 @@ namespace Afterglow
             C.HudTitle = TEXT("LAB 02");
             C.Source = SOURCE;
             C.Mirrors = { FVector2D(-450., -400.), FVector2D(-450., 0.), FVector2D(0., 0.), FVector2D(0., 400.) };
-            C.Initial = { 1, 0, 0, 0 };
+            C.Initial = { 1, 0, 0, 1 };
             C.Sockets = { FVector2D(0., 245.) };
             C.CrystalPickups = { PICKUP };
             C.Receivers = { FVector2D(-450., 400.), FVector2D(150., 400.) };
-            C.Spawn = SPAWN;
-            C.StartYaw = START_YAW;
-            C.StartPitch = START_PITCH;
+            C.Spawn = FVector(-268., 60., 0.);
+            C.StartYaw = 0.;
+            C.StartPitch = 0.;
             C.WaveHpBonus = 0;
             C.Hints = {
                 TEXT("护卫带着低温晶体。沿冷冻舱通道前进，利用舱体躲避点射。"),
@@ -76,6 +79,8 @@ namespace Afterglow
         {
             FLevelConfig C;
             C.Id = 3;
+            C.Splitter = FVector2D(-150.,-135.);
+            C.Drains = { FVector2D(-395.,140.), FVector2D(240.,140.), FVector2D(-450.,-535.) };
             C.MapName = TEXT("/Game/Maps/AfterglowLevel3");
             C.Key = TEXT("tower");
             C.Name = TEXT("主控信号塔");
@@ -85,19 +90,19 @@ namespace Afterglow
             C.Mirrors = {
                 FVector2D(0., -400.), FVector2D(0., -135.), FVector2D(-150., 140.),
                 FVector2D(-450., -400.), FVector2D(-450., -135.), FVector2D(0., 400.) };
-            C.Initial = { 0, 1, 0, 0, 0, 0 };
+            C.Initial = { 1, 0, 1, 1, 0, 1 };
             C.Sockets = { FVector2D(0., 245.), FVector2D(0., -260.) };
             C.CrystalPickups = { PICKUP, FVector(-39., -23., 105.) };
             C.Receivers = { FVector2D(300., 400.), FVector2D(460., -400.) };
-            C.Spawn = SPAWN;
-            C.StartYaw = START_YAW;
-            C.StartPitch = START_PITCH;
+            C.Spawn = FVector(-268., 60., 0.);
+            C.StartYaw = 0.;
+            C.StartPitch = 0.;
             C.WaveHpBonus = 1;
             C.bFinalLevel = true;
             C.Hints = {
                 TEXT("两名护卫各带一颗晶体。利用侧台和低掩体避开点射。"),
                 TEXT("两颗晶体都能装入任意空槽。先把手里的晶体装好。"),
-                TEXT("每颗晶体在同一条光路中只充能一次，先点亮北侧，再调整至南侧。") };
+                TEXT("观察联动编号，先调整上游镜面，先点亮北侧，再调整至南侧。") };
             C.StoryOverrides = {
                 { TEXT("wake"), TEXT("主控信号塔。所有的灯都熄灭以后，这里还留着最后一段备用频率。"), 5.5 },
                 { TEXT("box"), TEXT("这里也有个补给箱。和停机前一样，里面有时只剩下一只玩具熊。"), 5.5 },
@@ -169,7 +174,7 @@ namespace Afterglow
         return TEXT("B");
     }
 
-    FTraceResult TraceLevel(const FLevelConfig& Config, const TArray<int32>& Orientations, const TArray<bool>& bCrystalEnabled)
+    FTraceResult TraceLevel(const FLevelConfig& Config, const TArray<int32>& Orientations, const TArray<bool>& bCrystalEnabled, int32 Channel)
     {
         FTraceResult Result;
         FVector2D Position = Config.Source;
@@ -188,6 +193,14 @@ namespace Afterglow
         for (int32 Index = 0; Index < Config.Receivers.Num(); ++Index)
         {
             Objects.Add({ Config.Receivers[Index], EBeamEvent::Receiver, Index });
+        }
+
+        for (const FVector2D& Drain : Config.Drains) { Objects.Add({ Drain, EBeamEvent::Drain, -1 }); }
+        // A mismatched polarizer diverts the incoming ray into the physical dump branch.
+        if ((Config.Id == 2 && Orientations.IsValidIndex(3) && Channel != Orientations[3]) ||
+            (Config.Id == 3 && Orientations.IsValidIndex(2) && (Channel != Orientations[0] || Channel != Orientations[2])))
+        {
+            Objects.Add({ Config.Splitter, EBeamEvent::Diversion, -1 });
         }
 
         for (int32 Step = 0; Step < 64; ++Step)
@@ -233,7 +246,14 @@ namespace Afterglow
 
             Result.Segments.Add({ Position, Hit, Energy });
 
-            if (Kind == EBeamEvent::Wall)
+            if (Kind == EBeamEvent::Diversion)
+            {
+                Result.Events.Add({ Kind,-1,Energy });
+                Position = Hit;
+                Direction = FVector2D(0., Config.Id == 2 ? -1. : 1.);
+                continue;
+            }
+            if (Kind == EBeamEvent::Wall || Kind == EBeamEvent::Drain)
             {
                 Result.Events.Add({ Kind, -1, Energy });
                 Result.bSuccess = false;

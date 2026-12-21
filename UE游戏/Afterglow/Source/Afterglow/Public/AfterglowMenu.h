@@ -27,7 +27,7 @@ namespace Afterglow
         int32 Energy = 0;
         int32 MaxEnergy = 4;
         FString FinalLine;
-        int32 LookIndex = 3;
+        int32 LookIndex = 100;
     };
 
     struct FAfterglowMenuActions
