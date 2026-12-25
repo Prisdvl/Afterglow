@@ -155,17 +155,20 @@ private:
     TArray<FVector> NestLocations;
     TArray<AActor*> NestDoors;
     TArray<AActor*> BeamHalos;
+    TArray<AActor*> DrainCaps;
     TArray<AActor*> FluxParticles;
-    int32 Channel = 0;
+    EPolarizerMode PolarizerMode = EPolarizerMode::Divert;
     AActor* SplitterBlade = nullptr;
+    AActor* SplitterIndicator = nullptr;
     TArray<class APointLight*> ZoneLights;
     TArray<TWeakObjectPtr<class APointLight>> CeilingLights;
     bool bWarningLamps = false;
-    void SetChannel(int32 Value);
+    void SetPolarizerMode(EPolarizerMode NewMode);
     void UpdateZoneLights(double Time);
     class APointLight* RefractionLight = nullptr;
     UPROPERTY(Transient)
     UMaterialInterface* BeamCore = nullptr;
+    UMaterialInterface* BeamHaloMaterial = nullptr;
     TArray<AActor*> Meter;
     TArray<AActor*> Cable;
     bool bNightWatch = false;

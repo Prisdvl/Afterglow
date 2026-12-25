@@ -4,7 +4,7 @@
 
 ## 启动
 
-直接运行交付目录中的 Windows/Afterglow.exe，或完整解压 Afterglow_Portable_v1.4.1.zip 后运行根目录的 Afterglow.exe。请保留相邻的 Engine 和 Afterglow 文件夹。安装版为 Afterglow_Setup_v1.4.1.exe。
+从 [双光路最终版](https://github.com/Prisdvl/Afterglow/releases/tag/v1.4.1-dual) 下载安装程序，或完整解压 Afterglow_Portable_v1.4.1.zip 后运行根目录的 Afterglow.exe。保留同级的 Engine 和 Afterglow 文件夹。双光路版的标签为 v1.4.1-dual，游戏内版本号为 v1.4.1。
 
 ## 操作
 
@@ -27,7 +27,12 @@
 <details>
 <summary>解谜提示（含偏振规则）</summary>
 
-琥珀色支路终止于带叉的吸收器。沿光束逆向查找分流位置。冷库的偏振片须匹配 4 号镜，信号塔须同时匹配 1、3 号镜。A 对应正斜线，B 对应反斜线。
+冷库和信号塔都要点亮 A、B 两座接收器，顺序不限。瞄准偏振片按 E，在青色 A 档直通和琥珀色 B 档分流之间切换。看接收器顶盖上的字母，把光送到同档接收器。每座接收器需要至少两点能量，点亮后会保持。Ctrl+H 只复位镜子。
+
+黑色顶盖上带斜线的是固定棱镜，能让光束转弯，不消耗能量。带叉的是吸收器，光到这里就会停止。瞄准能转动的镜片时，提示会列出它带动的其他镜片。
+
+- 冷库的两条路共用一颗晶体。换档后，光会从另一侧照到 3 号镜。先把光引进晶体，再检查最后一次反射。
+- 信号塔的两条路各用一颗晶体。1 和 3、2 和 6 分别成对转动。调节 2 或 6 还会带动 4，调节 4 会带动 5。若光束在偏振片之前就中断，先检查入口的 4 和 5。
 
 </details>
 
@@ -42,11 +47,11 @@
 .\Afterglow.exe -AfterglowTravelTest "-UserDir=$env:TEMP\AfterglowQATravel"
 ```
 
-各测试目录的 Saved 子目录保存报告。定稿记录分别通过 58、56、85、13 项。
+各测试目录的 Saved 子目录保存报告。第二、三关默认先测 B 后测 A。追加 `-AfterglowAFirst` 并换用独立测试目录，可复测另一种顺序。两组测试均会检查单一档位能否绕过另一条光路、联动镜是否影响偏振片，以及晶体和接收器的判定。
 
 ## 从源码构建
 
-使用 UE 5.8、Visual Studio 2022 C++ 工具链和项目的 Development Editor 模块。将工程解压至英文短路径，按实际位置设置 UE_ROOT，运行 package_windows.bat。默认输出到工程上两级的 AfterglowBuild/Windows。烘焙需要项目编辑器模块，清理缓存时请保留 Binaries/Win64 中的编辑器文件。
+使用 UE 5.8、Visual Studio 2022 C++ 工具链和项目的 Development Editor 模块。将工程解压至英文短路径，先生成工程文件并编译 AfterglowEditor（Development Editor / Win64），按实际位置设置 UE_ROOT，运行 package_windows.bat。默认输出到工程上两级的 AfterglowBuild/Windows。烘焙需要项目编辑器模块，清理缓存时请保留 Binaries/Win64 中的编辑器文件。
 
 ## 工程结构
 

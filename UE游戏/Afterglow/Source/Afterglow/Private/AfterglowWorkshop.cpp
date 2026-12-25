@@ -74,6 +74,17 @@ namespace
     constexpr double CorridorEnd = 426.;
     constexpr double RoomHandoffX = 408.;
     const double SEGMENT_TIME = .18;
+    const TCHAR* BandName(EPolarizerMode Mode)
+    {
+        return Mode == EPolarizerMode::Transmit ? TEXT("A") : TEXT("B");
+    }
+
+    TArray<int32> BenchSolution(int32 Lab, EPolarizerMode Mode)
+    {
+        const bool bA = Mode == EPolarizerMode::Transmit;
+        if (Lab == 2) { return bA ? TArray<int32>{0,0,0,1} : TArray<int32>{0,0,1,0}; }
+        return bA ? TArray<int32>{1,1,1,0,0,1} : TArray<int32>{0,0,0,0,0,0};
+    }
     constexpr double RunAcceleration = 3.;
     constexpr double RunBraking = 6.;
     constexpr double CrouchHeight = 15.;
@@ -895,14 +906,23 @@ void AAfterglowWorkshop::InitSession(APlayerController* InPC)
             Yaw = 0.;
             Pitch = 24.;
         }
-        else if (Level.bFinalLevel && FParse::Param(FCommandLine::Get(), TEXT("AfterglowBenchPreview")))
+        else if (Level.SplitterSlope && FParse::Param(FCommandLine::Get(), TEXT("AfterglowBenchPreview")))
         {
-            Motion.Position = FVector(57., 96., 159.);
-            Yaw = -122.;
-            Pitch = -45.;
-            Orientation.Init(0, Level.Mirrors.Num());
+            Motion.Position = FVector(-120., 22., 218.);
+            if (CameraComp) { CameraComp->SetFieldOfView(103.f); }
+            Yaw = 0.;
+            Pitch = -55.;
+            const EPolarizerMode ViewMode = FParse::Param(FCommandLine::Get(), TEXT("AfterglowBenchA"))
+                ? EPolarizerMode::Transmit : EPolarizerMode::Divert;
+            Orientation = BenchSolution(LevelNumber, ViewMode);
             for (int32 I = 0; I < Orientation.Num(); ++I) { UpdateMirror(I); }
-            SetChannel(1);
+            for (int32 I = 0; I < CrystalInstalled.Num(); ++I)
+            {
+                CrystalInstalled[I] = true;
+                if (AActor* Crystal = GetActorByLabel(InstalledCrystalLabel(I))) { Crystal->SetActorHiddenInGame(false); }
+            }
+            bInstalled = bEmitterActive = true;
+            SetPolarizerMode(ViewMode);
             RefreshBeam();
             ShowBeam(4.);
         }
@@ -1432,28 +1452,47 @@ void AAfterglowWorkshop::StepTick(double InDt, const TSet<FKey>& Held, const TSe
                 }
                 if (IsNew(EKeys::H))
                 {
-                    ++HintStage;
                     if (IsDown(EKeys::LeftControl))
                     {
                         Orientation = Level.Initial;
-                        SetChannel(0);
                         for (int32 Index = 0; Index < Orientation.Num(); ++Index) { UpdateMirror(Index); }
                         if (bEmitterActive) { RefreshBeam(); }
-                        Notify(TEXT("镜面已复位，保留晶体与已点亮的接收器"));
+                        Notify(TEXT("仅镜面已复位，保留其他设置和已点亮的接收器"));
                     }
-                    else if (bInstalled && LevelNumber > 1 && HintStage >= 2)
+                    else if (bInstalled && SplitterBlade && !AllReceiversPowered() && ++HintStage >= 2)
                     {
-                        Notify(LevelNumber == 2
-                            ? TEXT("偏振片须匹配 4 号镜。A 对应正斜线，B 对应反斜线")
-                            : TEXT("偏振片须同时匹配 1、3 号镜。A 对应正斜线，B 对应反斜线"));
+                        const bool bA = PolarizerMode == EPolarizerMode::Transmit;
+                        const int32 Destination = Level.ReceiverModes.IndexOfByKey(PolarizerMode);
+                        if (ReceiverPowered.IsValidIndex(Destination) && ReceiverPowered[Destination])
+                        {
+                            Notify(TEXT("这一路已经保存。瞄准偏振片按 E 换档，再调整镜子。"));
+                        }
+                        else if (!bEmitterActive)
+                        {
+                            Notify(TEXT("先对准发射器按 E，沿着光束查找需要转动的镜子。"));
+                        }
+                        else if (LevelNumber == 2)
+                        {
+                            Notify(HintStage == 2
+                                ? TEXT("先把光引到偏振片。黑色封顶的棱镜会自动转光，不消耗能量。")
+                                : (bA ? TEXT("A 从左侧进入 3 号镜。穿过晶体后，用 4 号镜把光送回 A。")
+                                      : TEXT("B 绕行后从右侧进入 3 号镜。让它穿过晶体，再去 B。")));
+                        }
+                        else
+                        {
+                            Notify(HintStage == 2
+                                ? TEXT("1 与 3、2 与 6 各为一对。先调出光端，再用 4、5 号镜恢复入光。")
+                                : (bA ? TEXT("A 先到 2 号镜，经过晶体后由 1 号镜送到 A。")
+                                      : TEXT("B 先到 3 号镜，经固定棱镜和晶体，再由 6 号镜送到 B。")));
+                        }
                     }
                     else
                     {
-                    const int32 HintIndex = bInstalled ? 2 : (InventoryCount() > 0 || InstalledCrystalCount() > 0) ? 1 : 0;
-                    if (Level.Hints.IsValidIndex(HintIndex))
-                    {
-                        Notify(Level.Hints[HintIndex]);
-                    }
+                        const int32 HintIndex = bInstalled ? 2 : (InventoryCount() > 0 || InstalledCrystalCount() > 0) ? 1 : 0;
+                        if (Level.Hints.IsValidIndex(HintIndex))
+                        {
+                            Notify(Level.Hints[HintIndex]);
+                        }
                     }
                 }
             }
@@ -1629,7 +1668,7 @@ void AAfterglowWorkshop::ResetSession()
         Pitch = 0.;
     }
     Orientation = Level.Initial;
-    SetChannel(0);
+    SetPolarizerMode(Level.SplitterSlope ? EPolarizerMode::Divert : EPolarizerMode::Transmit);
     Orientation.SetNum(Level.Mirrors.Num());
     ReceiverPowered.Init(false, Level.Receivers.Num());
     CrystalInstalled.Init(false, Level.Sockets.Num());
@@ -1784,23 +1823,46 @@ void AAfterglowWorkshop::ClearBeam()
 
 void AAfterglowWorkshop::RefreshBeam()
 {
-    ClearBeam();
     TArray<bool> Enabled;
     Enabled.Init(false, Level.Sockets.Num());
     for (int32 Index = 0; Index < Level.Sockets.Num(); ++Index)
     {
         Enabled[Index] = CrystalInstalled.IsValidIndex(Index) && CrystalInstalled[Index];
     }
-    const FTraceResult Result = TraceLevel(Level, Orientation, Enabled, Channel);
+    const FTraceResult Result = TraceLevel(Level, Orientation, Enabled, PolarizerMode);
+    // A downstream mirror should not make the beam blink off at the polarizer.
+    int32 Shared = 0;
+    while (Shared < Processed && Shared < Result.Segments.Num() &&
+           Path[Shared].Start == Result.Segments[Shared].Start &&
+           Path[Shared].End == Result.Segments[Shared].End &&
+           Events[Shared].Type == Result.Events[Shared].Type &&
+           Events[Shared].Energy == Result.Events[Shared].Energy)
+    {
+        ++Shared;
+    }
+    ClearBeam();
     Path = Result.Segments;
     Events = Result.Events;
     bPathSuccess = Result.bSuccess;
     const int32 Count = FMath::Min(Segments.Num(), Path.Num());
+    bool bBranch = false;
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        ApplyMaterial(Segments[Index], Events.IsValidIndex(Index) && Events[Index].Type == EBeamEvent::Drain ? LensAmber : (BeamCore ? BeamCore : Mint));
+        const bool bAmber = bBranch || Events[Index].Type == EBeamEvent::Drain;
+        ApplyMaterial(Segments[Index], bAmber ? LensAmber : (BeamCore ? BeamCore : Mint));
+        if (BeamHalos.IsValidIndex(Index))
+        {
+            ApplyMaterial(BeamHalos[Index], bBranch ? LensAmber : BeamHaloMaterial);
+        }
+        bBranch |= Events[Index].Type == EBeamEvent::Diversion;
     }
-    ShotTime = 0.;
+    Processed = Shared;
+    ShotTime = Shared * SEGMENT_TIME;
+    if (Shared > 0)
+    {
+        DisplayEnergy(Events[Shared - 1].Energy);
+        ShowBeam(0.);
+    }
 }
 
 void AAfterglowWorkshop::DisplayEnergy(int32 Amount)
@@ -1839,7 +1901,7 @@ void AAfterglowWorkshop::UpdateReceiverSignals()
         if (AActor* Lens = GetActorByLabel(ReceiverLensLabel(Index)))
         {
             const bool bOnline = ReceiverPowered.IsValidIndex(Index) && ReceiverPowered[Index];
-            ApplyMaterial(Lens, bOnline ? LensMint : LensAmber);
+            ApplyMaterial(Lens, bOnline ? LensMint : (Level.SplitterSlope ? Rest : LensAmber));
         }
     }
 }
@@ -1947,12 +2009,15 @@ bool AAfterglowWorkshop::FinishAtExit(const FVector& PreviousPos)
     return true;
 }
 
-void AAfterglowWorkshop::SetChannel(int32 Value)
+void AAfterglowWorkshop::SetPolarizerMode(EPolarizerMode NewMode)
 {
-    Channel = Value;
+    PolarizerMode = NewMode;
     if (!SplitterBlade) { return; }
-    SplitterBlade->SetActorRotation(FRotator(0., Value ? 135. : 45., 0.));
-    ApplyMaterial(SplitterBlade, Value ? LensAmber : LensMint);
+    const bool bDivert = NewMode == EPolarizerMode::Divert;
+    const double BranchYaw = Level.SplitterSlope > 0 ? 45. : 135.;
+    SplitterBlade->SetActorRotation(FRotator(0., bDivert ? BranchYaw : BranchYaw + 90., 0.));
+    ApplyMaterial(SplitterBlade, bDivert ? LensAmber : LensMint);
+    if (SplitterIndicator) { ApplyMaterial(SplitterIndicator, bDivert ? LensAmber : LensMint); }
 }
 
 void AAfterglowWorkshop::UpdateZoneLights(double Time)
@@ -1994,11 +2059,19 @@ void AAfterglowWorkshop::BuildStoryProps()
         return Actor;
     };
     BeamCore = LoadAsset<UMaterialInterface>(TEXT("/Game/Industrial/Flux.Flux"));
-    UMaterialInterface* Halo = LoadAsset<UMaterialInterface>(TEXT("/Game/Industrial/Halo.Halo"));
+    BeamHaloMaterial = LoadAsset<UMaterialInterface>(TEXT("/Game/Industrial/Halo.Halo"));
     UMaterialInterface* Prism = LoadAsset<UMaterialInterface>(TEXT("/Game/Industrial/Prism.Prism"));
+    // Cooked benches have eight beam actors. Each fixed turn can add one segment.
+    if (bNightWatch)
+    {
+        for (int32 I = 0; I < Level.Folds.Num(); ++I)
+        {
+            Segments.Add(SpawnProp(FVector::ZeroVector, FVector(.01), BeamCore));
+        }
+    }
     for (int32 Index = 0; Index < Segments.Num(); ++Index)
     {
-        BeamHalos.Add(SpawnProp(FVector::ZeroVector, FVector(.01), Halo));
+        BeamHalos.Add(SpawnProp(FVector::ZeroVector, FVector(.01), BeamHaloMaterial));
     }
     for (int32 Index = 0; Index < 6; ++Index)
     {
@@ -2033,25 +2106,92 @@ void AAfterglowWorkshop::BuildStoryProps()
     }
     UpdateZoneLights(0.);
     auto* SteelFrame = LoadAsset<UMaterialInterface>(TEXT("/Game/Industrial/Frame.Frame"));
+    DrainCaps.Reset();
     for (const FVector2D& Trap : Level.Drains)
     {
         const FVector P = BenchPoint(Trap);
         SpawnProp(P-FVector(0.,0.,7.),FVector(.108,.108,.12),SteelFrame);
         SpawnProp(P,FVector(.103,.103,.05),LensAmber);
-        SpawnProp(P+FVector(0.,0.,3.),FVector(.112,.112,.016),SteelFrame);
-        for (double A : {-45.,45.})
+        AActor* Cap = SpawnProp(P+FVector(0.,0.,3.),FVector(.112,.112,.016),SteelFrame);
+        DrainCaps.Add(Cap);
+        for (double Angle : {-45.,45.})
         {
             if (auto* Cross = SpawnProp(P+FVector(0.,0.,3.9),FVector(.105,.013,.003),LensAmber))
-                Cross->SetActorRotation(FRotator(0.,A,0.));
+                Cross->SetActorRotation(FRotator(0.,Angle,0.));
         }
     }
-    if (LevelNumber > 1)
+    for (const FFoldPrism& Fold : Level.Folds)
+    {
+        const FVector P = BenchPoint(Fold.Position);
+        SpawnProp(P - FVector(0.,0.,10.), FVector(.118,.118,.06), SteelFrame);
+        SpawnProp(P, FVector(.105,.105,.14), Prism);
+        SpawnProp(P + FVector(0.,0.,7.5), FVector(.118,.118,.01), SteelFrame);
+        if (auto* Seam = SpawnProp(P + FVector(0.,0.,8.15), FVector(.14,.011,.003), Mint))
+        {
+            Seam->SetActorRotation(FRotator(0., 45. * Fold.Slope, 0.));
+        }
+    }
+    auto PrintOnTop = [this](AActor* Parent, const FVector& P, const FString& Label, float Size, FColor Color)
+    {
+        auto* Mark = NewObject<UTextRenderComponent>(Parent);
+        Mark->SetupAttachment(Parent->GetRootComponent());
+        Mark->SetAbsolute(false, true, true);
+        Mark->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Mark->SetHorizontalAlignment(EHTA_Center);
+        Mark->SetVerticalAlignment(EVRTA_TextCenter);
+        Mark->SetWorldSize(Size);
+        Mark->SetText(FText::FromString(Label));
+        Mark->SetTextRenderColor(Color);
+        if (auto* Ink = LoadAsset<UMaterialInterface>(TEXT("/Engine/EngineMaterials/UnlitText.UnlitText")))
+        {
+            Mark->SetTextMaterial(Ink);
+        }
+        Mark->RegisterComponent();
+        Mark->SetWorldLocationAndRotation(P, FRotator(90.,180.,0.));
+    };
+    // Rest the badge on a saddle that clears the raised ribs on the receiver cover.
+    for (int32 I = 0; I < Level.ReceiverModes.Num(); ++I)
+    {
+        AActor* Unit = GetActorByLabel(I == 0 ? TEXT("ReceiverUnit") : TEXT("ReceiverUnit1"));
+        if (!Unit) { continue; }
+        FVector Center, HalfSize;
+        Unit->GetActorBounds(false, Center, HalfSize);
+        const FVector Top = Center + FVector(0.,0.,HalfSize.Z);
+        const bool bA = Level.ReceiverModes[I] == EPolarizerMode::Transmit;
+        SpawnProp(Top + FVector(0.,0.,1.), FVector(.144,.144,.02), SteelFrame);
+        SpawnProp(Top + FVector(0.,0.,2.25), FVector(.142,.142,.005), bA ? LensMint : LensAmber);
+        auto* Plate = SpawnProp(Top + FVector(0.,0.,2.7), FVector(.124,.124,.004), SteelFrame);
+        if (Plate)
+        {
+            PrintOnTop(Plate, Top + FVector(0.,0.,3.02), BandName(Level.ReceiverModes[I]), 9.f,
+                       bA ? FColor(100,250,255) : FColor(255,188,73));
+        }
+    }
+    if (Level.SplitterSlope)
+    {
+        for (int32 I = 0; I < Level.Mirrors.Num(); ++I)
+        {
+            const FString Id = MirrorLabel(I);
+            AActor* Base = GetActorByLabel(Id + TEXT("Base"));
+            if (!Base) { continue; }
+            FVector Center, HalfSize;
+            Base->GetActorBounds(false, Center, HalfSize);
+            if (AActor* Old = GetActorByLabel(Id + TEXT("Number"))) { Old->SetActorHiddenInGame(true); }
+            const FVector LabelPoint = Center + FVector(-HalfSize.X * .62, 0., HalfSize.Z);
+            if (auto* Badge = SpawnProp(LabelPoint + FVector(0.,0.,.09), FVector(.047,.044,.0018), SteelFrame))
+            {
+                PrintOnTop(Badge, LabelPoint + FVector(0.,0.,.26), FString::FromInt(I + 1),
+                           4.45f, FColor(237,249,255));
+            }
+        }
+    }
+    if (Level.SplitterSlope != 0)
     {
         const FVector P = BenchPoint(Level.Splitter);
         SpawnProp(P-FVector(0.,0.,11.),FVector(.135,.135,.04),SteelFrame);
-        SpawnProp(P-FVector(0.,0.,8.5),FVector(.12,.12,.01),LensMint);
+        SplitterIndicator = SpawnProp(P-FVector(0.,0.,8.5),FVector(.12,.12,.01),LensMint);
         SplitterBlade = SpawnProp(P,FVector(.127,.023,.16),LensMint);
-        SetChannel(0);
+        SetPolarizerMode(EPolarizerMode::Divert);
     }
     RefractionLight = World->SpawnActor<APointLight>();
     if (RefractionLight)
@@ -2514,10 +2654,12 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
     if (TargetName.IsEmpty()) { return; }
     if (TargetName == TEXT("Selector") && SplitterBlade)
     {
-        SetChannel(1-Channel);
+        SetPolarizerMode(PolarizerMode == EPolarizerMode::Divert
+            ? EPolarizerMode::Transmit : EPolarizerMode::Divert);
         PlaySound(TEXT("Mirror"),BenchPoint(Level.Splitter));
         if (bEmitterActive) { RefreshBeam(); }
-        Notify(Channel ? TEXT("偏振切换至 B") : TEXT("偏振切换至 A"));
+        Notify(PolarizerMode == EPolarizerMode::Divert
+            ? TEXT("偏振片 B：光束转入支路") : TEXT("偏振片 A：光束直通"));
         return;
     }
     const int32 AmmoIndex = ParseTargetIndex(TargetName, TEXT("AmmoCache"), -1);
@@ -2712,16 +2854,13 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
         }
         const int32 Index = ParseTargetIndex(TargetName, TEXT("Mirror"), 0);
         if (Index < 0 || Index >= Level.Mirrors.Num()) { return; }
-        // Later labs couple adjacent actuators. The last mirror remains independent.
-        if (LevelNumber > 1 && Orientation.IsValidIndex(Index + 1))
+        if (Level.LinkedMirrors.IsValidIndex(Index))
         {
-            Orientation[Index+1] ^= 1;
-            UpdateMirror(Index+1);
-        }
-        if (LevelNumber == 3 && Orientation.IsValidIndex(Index + 2) && Index % 2 == 0)
-        {
-            Orientation[Index+2] ^= 1;
-            UpdateMirror(Index+2);
+            for (const int32 Other : Level.LinkedMirrors[Index])
+            {
+                Orientation[Other] ^= 1;
+                UpdateMirror(Other);
+            }
         }
         Orientation[Index] ^= 1;
         UpdateMirror(Index);
@@ -2742,7 +2881,13 @@ void AAfterglowWorkshop::Interact(const FString& TargetName)
         const int32 Index = ParseTargetIndex(TargetName, TEXT("Receiver"), 0);
         if (ReceiverPowered.IsValidIndex(Index))
         {
-            Notify(ReceiverPowered[Index] ? TEXT("这座接收器已经点亮。") : TEXT("接收器等待光束，需要至少两点能量。"));
+            if (ReceiverPowered[Index]) { Notify(TEXT("接收器已点亮，切换光路后仍会保持。")); }
+            else if (Level.ReceiverModes.IsValidIndex(Index))
+            {
+                Notify(FString::Printf(TEXT("接收器 %s  /  需要同档光束，能量至少 %d。"),
+                    BandName(Level.ReceiverModes[Index]), Level.ReceiverNeed));
+            }
+            else { Notify(TEXT("接收器等待光束，需要至少两点能量。")); }
         }
     }
     else if (TargetName.StartsWith(TEXT("CrabTV")))
@@ -2766,8 +2911,10 @@ void AAfterglowWorkshop::ShowBeam(double dt)
     const int32 Complete = FMath::Min(int32(ElapsedSegments), Path.Num());
     const double Thickness = .59;
     const int32 Limit = FMath::Min(Complete + 1, Path.Num());
+    bool bAmberBranch = false;
     for (int32 Index = 0; Index < Limit; ++Index)
     {
+        bAmberBranch |= Index > 0 && Events[Index - 1].Type == EBeamEvent::Diversion;
         const FBeamSegment& Segment = Path[Index];
         const double Amount = FMath::Min(1., ElapsedSegments - Index);
         const FVector Start3 = BenchPoint(Segment.Start);
@@ -2791,7 +2938,8 @@ void AAfterglowWorkshop::ShowBeam(double dt)
         {
             AActor* Halo = BeamHalos[Index];
             Halo->SetActorLocationAndRotation(Actor->GetActorLocation(), Actor->GetActorRotation());
-            Halo->SetActorScale3D(FVector(Actor->GetActorScale3D().X, .019, .019));
+            const double GlowWidth = bAmberBranch ? .0125 : .019;
+            Halo->SetActorScale3D(FVector(Actor->GetActorScale3D().X, GlowWidth, GlowWidth));
             Halo->SetActorHiddenInGame(Amount < .005 || (Events.IsValidIndex(Index) && Events[Index].Type == EBeamEvent::Drain));
         }
     }
@@ -2840,7 +2988,6 @@ void AAfterglowWorkshop::ShowBeam(double dt)
             const int32 ReceiverIndex = EndEvent.Index;
             if (ReceiverPowered.IsValidIndex(ReceiverIndex))
             {
-                const bool bWasOnline = ReceiverPowered[ReceiverIndex];
                 ReceiverPowered[ReceiverIndex] = true;
                 UpdateReceiverSignals();
                 if (AllReceiversPowered() && !SafetyRelay && !Level.bFinalLevel)
@@ -2858,9 +3005,8 @@ void AAfterglowWorkshop::ShowBeam(double dt)
                 }
                 else if (!AllReceiversPowered())
                 {
-                    Notify(FString::Printf(TEXT("%s，能量 %d。已点亮 %d/%d，请调整光路点亮另一座。"),
-                                           bWasOnline ? TEXT("接收器已点亮") : TEXT("接收器已点亮"),
-                                           EndEvent.Energy, NumReceiversPowered(), Level.Receivers.Num()));
+                    Notify(FString::Printf(TEXT("接收器 %s 已锁定。切换偏振片，重新调镜点亮另一路。"),
+                                           BandName(PolarizerMode)));
                 }
             }
         }
@@ -2874,15 +3020,18 @@ void AAfterglowWorkshop::ShowBeam(double dt)
             SetSignal(LensMint);
             Notify(FString::Printf(TEXT("接收器已点亮（能量 %d），出口已开启。"), EndEvent.Energy));
         }
+        else if (EndEvent.Type == EBeamEvent::Filtered)
+        {
+            Notify(FString::Printf(TEXT("%s 档光束照到了 %s 接收器。调整末端镜子，让字母一致。"),
+                BandName(PolarizerMode), BandName(Level.ReceiverModes[EndEvent.Index])));
+        }
         else if (EndEvent.Type == EBeamEvent::Receiver)
         {
             Notify(FString::Printf(TEXT("接收器能量为 %d，需要至少 %d。"), EndEvent.Energy, Level.ReceiverNeed));
         }
         else if (EndEvent.Type == EBeamEvent::Drain)
         {
-            Notify(Events.ContainsByPredicate([](const FBeamEvent& E){ return E.Type == EBeamEvent::Diversion; })
-                ? TEXT("光束分流至吸收器，检查偏振片与联动镜。按 H 获取线索")
-                : TEXT("光束进入琥珀色吸收器，检查上游反射方向"));
+            Notify(TEXT("光束进入带叉的吸收器。沿光束回看上一面可调镜。"));
         }
         else if (EndEvent.Energy <= 0)
         {
@@ -2979,21 +3128,19 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (bInstalled)
     {
-        if (Level.bFinalLevel)
+        if (SplitterBlade && !AllReceiversPowered())
         {
-            if (!ReceiverPowered[0])
+            const int32 Destination = Level.ReceiverModes.IndexOfByKey(PolarizerMode);
+            if (!bEmitterActive) { Objective = TEXT("启动发射器，分别接通 A、B 两路"); }
+            else if (ReceiverPowered.IsValidIndex(Destination) && ReceiverPowered[Destination])
             {
-                Objective = TEXT("北路  /  观察联动，向北引光穿过晶体");
+                Objective = FString::Printf(TEXT("%s 已锁定，按 E 切换偏振片"), BandName(PolarizerMode));
             }
             else
             {
-                Objective = TEXT("北路已锁存  /  改道穿过南侧晶体");
+                Objective = FString::Printf(TEXT("让 %s 档光穿过晶体，送到 %s 接收器"),
+                    BandName(PolarizerMode), BandName(PolarizerMode));
             }
-        }
-        else if (Level.Receivers.Num() > 1)
-        {
-            Objective = FString::Printf(TEXT("点亮全部接收器  /  已点亮 %d/%d"),
-                                        NumReceiversPowered(), Level.Receivers.Num());
         }
         else
         {
@@ -3024,10 +3171,6 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
         Objective = FString::Printf(TEXT("%s  %s %.1f 米  /  靠近按 E"), RelayLabel,
                                     Direction, ToRelay.Size2D() / 100.);
     }
-    else if (LevelNumber > 1 && bInstalled && !bFinalEncounter && !bUnlocked)
-    {
-        Objective += FString::Printf(TEXT("  [%d/%d]"), NumReceiversPowered(), Level.Receivers.Num());
-    }
     if (Path.Num() > 0 && !(bUnlocked || bWon))
     {
         Objective += FString::Printf(TEXT("   /   光束能量 %d/%d"), Energy, Level.MaxEnergy);
@@ -3036,7 +3179,8 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     FString Action;
     if (TargetName == TEXT("Selector"))
     {
-        Action = Channel ? TEXT("E   偏振   B  →  A") : TEXT("E   偏振   A  →  B");
+        Action = PolarizerMode == EPolarizerMode::Divert
+            ? TEXT("E  偏振片   B 分流 → A 直通") : TEXT("E  偏振片   A 直通 → B 分流");
     }
     else if (TargetName.StartsWith(TEXT("AmmoCache")))
     {
@@ -3078,11 +3222,14 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     {
         const int32 Index = ParseTargetIndex(TargetName, TEXT("Mirror"), 0);
         Action = FString::Printf(TEXT("E  旋转镜面 %d"), Index + 1);
-        if (LevelNumber > 1 && Orientation.IsValidIndex(Index+1))
+        if (Level.LinkedMirrors.IsValidIndex(Index))
         {
-            Action += FString::Printf(TEXT("   联动 %d"),Index+2);
-            if (LevelNumber == 3 && Index%2 == 0 && Orientation.IsValidIndex(Index+2))
-                Action += FString::Printf(TEXT(" + %d"),Index+3);
+            bool bFirst = true;
+            for (const int32 Other : Level.LinkedMirrors[Index])
+            {
+                Action += FString::Printf(TEXT("%s%d"), bFirst ? TEXT("   联动 ") : TEXT(" + "), Other + 1);
+                bFirst = false;
+            }
         }
     }
     else if (TargetName.StartsWith(TEXT("Crystal")))
@@ -3096,7 +3243,10 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
     }
     else if (TargetName.StartsWith(TEXT("Receiver")))
     {
-        Action = TEXT("E  查看接收器");
+        const int32 Index = ParseTargetIndex(TargetName, TEXT("Receiver"), 0);
+        Action = Level.ReceiverModes.IsValidIndex(Index)
+            ? FString::Printf(TEXT("E  查看 %s 接收器"), BandName(Level.ReceiverModes[Index]))
+            : TEXT("E  查看接收器");
     }
     else if (TargetName.StartsWith(TEXT("CrabTV")))
     {
@@ -3181,7 +3331,14 @@ void AAfterglowWorkshop::DrawTextOverlay(const FVector& Eye, const FVector& Forw
         HudOptics->SetVisibility(bTuning ? EVisibility::HitTestInvisible : EVisibility::Collapsed);
         if (bTuning)
         {
-            FString Diagram = !SplitterBlade ? FString() : (Channel ? TEXT("B  |  ") : TEXT("A  |  "));
+            FString Diagram;
+            if (SplitterBlade)
+            {
+                Diagram = PolarizerMode == EPolarizerMode::Divert ? TEXT("B 分流") : TEXT("A 直通");
+                Diagram += TEXT("\n");
+                HudOptics->SetColorAndOpacity(PolarizerMode == EPolarizerMode::Divert
+                    ? FLinearColor(1.f,.68f,.23f) : FLinearColor(.32f,.94f,1.f));
+            }
             for (int32 I = 0; I < Orientation.Num(); ++I)
             {
                 Diagram += FString::Printf(TEXT("%d %c   "), I + 1, Orientation[I] ? 92 : 47);
@@ -3774,6 +3931,14 @@ void AAfterglowWorkshop::RunSelfTest()
         Check(World != nullptr, TEXT("world.valid"));
         Check(Actors.Num() > 400, TEXT("actors.resolved"));
         Check(Config.Receivers.Num() == 2, TEXT("campaign.multi_receiver"));
+        bool bMarked = DrainCaps.Num() == Config.Drains.Num();
+        for (int32 I = 0; I < Config.Drains.Num() && bMarked; ++I)
+        {
+            const FVector MarkerPos = BenchPoint(Config.Drains[I]) + FVector(0.,0.,3.);
+            bMarked &= DrainCaps[I] && !DrainCaps[I]->IsHidden() &&
+                       DrainCaps[I]->GetActorLocation().Equals(MarkerPos, .01);
+        }
+        Check(bMarked, TEXT("optics.absorbers_marked_at_trace_positions"));
         Check(Config.Sockets.Num() == Config.CrystalPickups.Num(), TEXT("campaign.crystal_count"));
         Check(Config.Sockets.Num() >= 1, TEXT("campaign.socket_count"));
         Check(AmmoCaches.Num() == 2 && SupplyCache == nullptr, TEXT("campaign.two_field_ammo_supplies"));
@@ -3982,63 +4147,156 @@ void AAfterglowWorkshop::RunSelfTest()
         }
         Check(AllCrystalsInstalled(), TEXT("campaign.crystals_installed"));
 
-        TArray<int32> RouteA;
-        RouteA.Init(0, Config.Mirrors.Num());
-        TArray<int32> RouteB;
-        RouteB.Init(0, Config.Mirrors.Num());
-        if (LevelNumber == 2)
-        {
-            RouteA[3] = 1;
-        }
-        else if (LevelNumber == 3)
-        {
-            RouteB[0] = 1;
-            RouteB[1] = 1;
-            RouteB[2] = 1;
-        }
-
+        const auto A = EPolarizerMode::Transmit;
+        const auto B = EPolarizerMode::Divert;
+        const bool bTower = Config.bFinalLevel;
+        const int32 ReceiverA = bTower ? 1 : 0;
+        const int32 ReceiverB = 1 - ReceiverA;
         TArray<bool> Enabled;
-        Enabled.Init(false, Config.Sockets.Num());
-        for (int32 Index = 0; Index < Config.Sockets.Num(); ++Index)
+        Enabled.Init(true, Config.Sockets.Num());
+        auto HasExit = [&](const TArray<FBeamSegment>& Rays, const TArray<FBeamEvent>& Hits, EPolarizerMode Mode)
         {
-            Enabled[Index] = true;
-        }
-
-        auto FireRoute = [&](const TArray<int32>& Route, int32 RouteNumber)
-        {
-            const int32 WantedChannel = LevelNumber == 2 ? Route[3] : Route[0];
-            const auto Wrong = TraceLevel(Config, Route, Enabled, 1-WantedChannel);
-            Check(!Wrong.bSuccess && Wrong.Events.Num() && Wrong.Events.Last().Type == EBeamEvent::Drain,
-                *FString::Printf(TEXT("campaign.route%d.wrong_channel_diverts"), RouteNumber));
-            if (Channel != WantedChannel)
-            {
-                const FVector P = BenchPoint(Config.Splitter);
-                UseAt(P + FVector(0.,-23.,-13.),P,TEXT("Selector"));
-            }
-            const FTraceResult Expected = TraceLevel(Config, Route, Enabled, WantedChannel);
-            const int32 ExpectedReceiver = Expected.Events.Num() > 0 ? Expected.Events.Last().Index : -1;
-            for (int32 Index = 0; Index < Config.Mirrors.Num(); ++Index)
-            {
-                if (Orientation[Index] != Route[Index])
-                {
-                    const FVector Aim = BenchPoint(Config.Mirrors[Index]);
-                    const FVector Offset = Level.bFinalLevel ? FVector(31., 0., -13.) :
-                        (Index == 3 ? FVector(-30., 0., -13.) : FVector(0., -26., -13.));
-                    UseAt(Aim + Offset, Aim, MirrorLabel(Index));
-                }
-            }
-            if (RouteNumber == 1) { UseAt(FVector(-115., -72., 92.), BenchPoint(Config.Source), TEXT("Emitter")); }
-            Check(Path.Num() == Expected.Segments.Num(),
-                  *FString::Printf(TEXT("campaign.route%d.segments"), RouteNumber));
-            ShowBeam(5.0);
-            Check(Expected.bSuccess && ExpectedReceiver >= 0
-                  && ReceiverPowered.IsValidIndex(ExpectedReceiver) && ReceiverPowered[ExpectedReceiver],
-                  *FString::Printf(TEXT("campaign.route%d.receiver"), RouteNumber));
+            const FVector2D Out = Mode == A ? FVector2D(1.,0.) : FVector2D(0.,Config.SplitterSlope);
+            return Rays.IsValidIndex(3) && Hits.IsValidIndex(2) &&
+                Rays[2].End == Config.Splitter && Rays[3].Start == Config.Splitter &&
+                (Rays[3].End - Rays[3].Start).GetSafeNormal().Equals(Out, .001) &&
+                Hits[2].Type == (Mode == A ? EBeamEvent::Transmission : EBeamEvent::Diversion) &&
+                Rays[2].Energy == Rays[3].Energy;
         };
-
-        FireRoute(RouteA, 1);
-        Check(!bUnlocked, TEXT("campaign.partial.locked"));
-        FireRoute(RouteB, 2);
+        // Enumerate the real actuator combinations, including the paired shafts in the tower.
+        TArray<TArray<int32>> Reachable;
+        Reachable.Add(Config.Initial);
+        for (int32 Cursor = 0; Cursor < Reachable.Num(); ++Cursor)
+        {
+            for (int32 I = 0; I < Config.Mirrors.Num(); ++I)
+            {
+                auto Next = Reachable[Cursor];
+                Next[I] ^= 1;
+                for (int32 J : Config.LinkedMirrors[I]) { Next[J] ^= 1; }
+                Reachable.AddUnique(Next);
+            }
+        }
+        Check(Reachable.Num() == 16, TEXT("optics.actuator_states"));
+        int32 WaysA = 0, WaysB = 0, Reached = 0, Rejected = 0;
+        bool bStable = true, bExclusive = true, bFits = true, bCrystalRequired = true;
+        for (int32 Mask = 0; Mask < (1 << Config.Mirrors.Num()); ++Mask)
+        {
+            auto State = Config.Initial;
+            for (int32 I = 0; I < State.Num(); ++I) { State[I] = (Mask >> I) & 1; }
+            const auto Pass = TraceLevel(Config, State, Enabled, A);
+            const auto Branch = TraceLevel(Config, State, Enabled, B);
+            if (Pass.Segments.IsValidIndex(2) && Pass.Segments[2].End == Config.Splitter)
+            {
+                ++Reached;
+                bStable &= HasExit(Pass.Segments, Pass.Events, A) && HasExit(Branch.Segments, Branch.Events, B);
+            }
+            bFits &= Pass.Segments.Num() <= Segments.Num() && Branch.Segments.Num() <= Segments.Num();
+            if (!Reachable.Contains(State)) { continue; }
+            WaysA += Pass.bSuccess ? 1 : 0;
+            WaysB += Branch.bSuccess ? 1 : 0;
+            bExclusive &= !(Pass.bSuccess && Branch.bSuccess) &&
+                (!Pass.bSuccess || Pass.ReceiverIndex == ReceiverA) &&
+                (!Branch.bSuccess || Branch.ReceiverIndex == ReceiverB);
+            for (auto Mode : {A, B})
+            {
+                const auto& PathTest = Mode == A ? Pass : Branch;
+                if (PathTest.Events.Last().Type == EBeamEvent::Filtered && !PathTest.bSuccess) { ++Rejected; }
+                TArray<bool> Missing = Enabled;
+                Missing[bTower && Mode == A ? 1 : 0] = false;
+                bCrystalRequired &= !TraceLevel(Config, State, Missing, Mode).bSuccess;
+            }
+        }
+        Check(bStable && Reached == (1 << (Config.Mirrors.Num() - 2)), TEXT("optics.stable_blade_all_mirror_angles"));
+        Check(bFits && !Segments.Contains(nullptr), TEXT("optics.beam_capacity"));
+        Check(bExclusive && WaysA == 1 && WaysB == 1, TEXT("optics.only_one_solution_per_band_and_no_switch_only_win"));
+        Check(bCrystalRequired, TEXT("optics.crystal_required_on_each_route"));
+        if (!bTower) { Check(Rejected == 2, TEXT("optics.wrong_band_rejected")); }
+        auto Turn = [&](int32 Number)
+        {
+            const int32 I = Number - 1;
+            const FVector P = BenchPoint(Config.Mirrors[I]);
+            const FVector Offset = bTower ? (Number == 3 ? FVector(-30.,0.,-13.) : FVector(31.,0.,-13.)) :
+                (Number == 4 ? FVector(-30.,0.,-13.) : FVector(0.,-26.,-13.));
+            UseAt(P + Offset, P, MirrorLabel(I));
+        };
+        auto Switch = [&]()
+        {
+            const FVector P = BenchPoint(Config.Splitter);
+            const auto Before = PolarizerMode;
+            const auto Rotation = SplitterBlade->GetActorRotation();
+            UseAt(P + FVector(0.,-23.,-13.), P, TEXT("Selector"));
+            Check(PolarizerMode != Before && !SplitterBlade->GetActorRotation().Equals(Rotation),
+                  TEXT("optics.E_rotates_blade_and_changes_mode"));
+        };
+        auto Fire = [&](EPolarizerMode Mode)
+        {
+            const int32 Expected = Mode == A ? ReceiverA : ReceiverB;
+            Check(Orientation == BenchSolution(Config.Id, Mode) && PolarizerMode == Mode &&
+                  HasExit(Path, Events, Mode), TEXT("optics.interactive_alignment"));
+            ShowBeam(5.);
+            Check(ReceiverPowered[Expected] && Energy == Config.ReceiverNeed &&
+                  Events.Last().Index == Expected && Events.Last().Type == EBeamEvent::Receiver,
+                  Mode == A ? TEXT("optics.A_delivered") : TEXT("optics.B_delivered"));
+            bool bDrawn = true;
+            for (int32 I = 0; I < Path.Num(); ++I)
+            {
+                bDrawn &= Segments.IsValidIndex(I) && Segments[I] && !Segments[I]->IsHidden();
+            }
+            Check(bDrawn, TEXT("optics.full_route_visible"));
+            int32 FoldCount = 0;
+            int32 CrystalIndex = INDEX_NONE;
+            for (const auto& Hit : Events)
+            {
+                if (Hit.Type == EBeamEvent::Fold) { ++FoldCount; }
+                if (Hit.Type == EBeamEvent::Crystal) { CrystalIndex = Hit.Index; }
+            }
+            Check(FoldCount == (Mode == B ? Config.Folds.Num() : 0) &&
+                  CrystalIndex == (Mode == A && bTower ? 1 : 0), TEXT("optics.correct_prisms_and_crystal"));
+        };
+        UseAt(FVector(-115.,-72.,92.), BenchPoint(Config.Source), TEXT("Emitter"));
+        const bool bAFirst = FParse::Param(FCommandLine::Get(), TEXT("AfterglowAFirst"));
+        if (bAFirst) { Switch(); }
+        if (bTower)
+        {
+            if (bAFirst) { Turn(2); Turn(5); }
+            else { Turn(1); Turn(4); }
+        }
+        else
+        {
+            Turn(1); Turn(2);
+            if (!bAFirst) { Turn(3); }
+            ShowBeam(5.);
+            Check(Events.Last().Type == EBeamEvent::Filtered && !NumReceiversPowered(),
+                  TEXT("optics.wrong_receiver_does_not_latch"));
+            Turn(4);
+        }
+        Fire(bAFirst ? A : B);
+        Check(!bUnlocked && NumReceiversPowered() == 1, TEXT("campaign.partial.locked"));
+        if (bAFirst)
+        {
+            StepTick(.016, TSet<FKey>{ EKeys::LeftControl, EKeys::H }, {}, FVector2D::ZeroVector);
+            StepTick(.016, {}, {}, FVector2D::ZeroVector);
+            Check(Orientation == Config.Initial && PolarizerMode == A && ReceiverPowered[ReceiverA] &&
+                  AllCrystalsInstalled() && !bUnlocked, TEXT("optics.ctrl_h_retains_A_and_latched_receiver"));
+            if (bTower) { Turn(2); Turn(5); }
+            else { Turn(1); Turn(2); Turn(4); }
+            ShowBeam(5.);
+        }
+        const FRotator FirstAngle = SplitterBlade->GetActorRotation();
+        Switch();
+        ShowBeam(5.);
+        Check(NumReceiversPowered() == 1 && !bPathSuccess && !bUnlocked, TEXT("optics.switch_alone_insufficient"));
+        const FRotator SecondAngle = SplitterBlade->GetActorRotation();
+        Turn(bTower ? 1 : 3);
+        Check(SplitterBlade->GetActorRotation().Equals(SecondAngle) && !SecondAngle.Equals(FirstAngle) &&
+              HasExit(Path, Events, PolarizerMode) && Processed >= 3, TEXT("optics.linked_mirror_preserves_polarization"));
+        if (bTower)
+        {
+            Turn(2); Turn(4); Turn(5);
+            // Also exercise the paired controls at the far side of the bench.
+            Turn(3); Turn(3); Turn(6); Turn(6);
+        }
+        Fire(bAFirst ? B : A);
         Check(AllReceiversPowered(), TEXT("campaign.receivers.online"));
         Check(NumReceiversPowered() == Config.Receivers.Num(), TEXT("campaign.receiver.count"));
         if (SafetyRelay)
@@ -4069,11 +4327,11 @@ void AAfterglowWorkshop::RunSelfTest()
         }
         auto HasPlanarClearance = [this](const TCHAR* Left, const TCHAR* Right)
         {
-            AActor* A = GetActorByLabel(Left);
-            AActor* B = GetActorByLabel(Right);
-            if (!A || !B) { return false; }
-            const FSeg L = FixtureBounds(A, Left);
-            const FSeg R = FixtureBounds(B, Right);
+            AActor* LeftActor = GetActorByLabel(Left);
+            AActor* RightActor = GetActorByLabel(Right);
+            if (!LeftActor || !RightActor) { return false; }
+            const FSeg L = FixtureBounds(LeftActor, Left);
+            const FSeg R = FixtureBounds(RightActor, Right);
             return L.Hi.X < R.Lo.X || R.Hi.X < L.Lo.X || L.Hi.Y < R.Lo.Y || R.Hi.Y < L.Lo.Y;
         };
         if (LevelNumber == 2)

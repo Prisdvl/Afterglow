@@ -43,7 +43,12 @@ namespace Afterglow
             FLevelConfig C;
             C.Id = 2;
             C.Splitter = FVector2D(-225.,0.);
-            C.Drains = { FVector2D(-225.,-245.), FVector2D(-450.,-535.) };
+            C.SplitterSlope = -1;
+            // A reaches mirror 3 from the west. B folds around to its east face.
+            C.Folds = { { {-225., -245.}, -1 }, { {310., -245.}, 1 }, { {310., 0.}, -1 } };
+            C.Drains = { FVector2D(0.,-130.), FVector2D(-450.,-535.), FVector2D(-670.,0.) };
+            C.ReceiverModes = { EPolarizerMode::Transmit, EPolarizerMode::Divert };
+            C.LinkedMirrors = { {1}, {2}, {3}, {} };
             C.MapName = TEXT("/Game/Maps/AfterglowLevel2");
             C.Key = TEXT("cryo");
             C.Name = TEXT("低温样本库");
@@ -51,7 +56,7 @@ namespace Afterglow
             C.HudTitle = TEXT("LAB 02");
             C.Source = SOURCE;
             C.Mirrors = { FVector2D(-450., -400.), FVector2D(-450., 0.), FVector2D(0., 0.), FVector2D(0., 400.) };
-            C.Initial = { 1, 0, 0, 1 };
+            C.Initial = { 1, 0, 1, 0 };
             C.Sockets = { FVector2D(0., 245.) };
             C.CrystalPickups = { PICKUP };
             C.Receivers = { FVector2D(-450., 400.), FVector2D(150., 400.) };
@@ -62,12 +67,12 @@ namespace Afterglow
             C.Hints = {
                 TEXT("护卫带着低温晶体。沿冷冻舱通道前进，利用舱体躲避点射。"),
                 TEXT("回收晶体，沿冰蓝色台阶登上工作台，靠近空槽按 E。"),
-                TEXT("旋转顶部镜面，先后点亮左右两座接收器。") };
+                TEXT("A 直通，B 绕行。看清光从哪一侧照到 3 号镜，再把光送进晶体。") };
             C.StoryOverrides = {
                 { TEXT("wake"), TEXT("低温样本库。雾气在玻璃上结霜，备用能源已经回到光路里。"), 5.5 },
                 { TEXT("box"), TEXT("补给箱的灯又亮了。这一次，它似乎知道我需要什么。"), 5. },
                 { TEXT("crystal"), TEXT("护卫没有放弃它守着的样本。一束蓝光从结霜的外壳下透了出来。"), 5. },
-                { TEXT("socket"), TEXT("插槽归位。晶体只够供能一次，但眼前有两座接收器。"), 4.8 },
+                { TEXT("socket"), TEXT("两条线路共用一颗晶体。接收器上的字母标明了它需要的光。"), 4.8 },
                 { TEXT("exit"), TEXT("两座接收器都亮了。通往主控塔的路，还差最后一段信号。"), 5.5 } };
             C.ExitBeat = TEXT("exit");
             C.RankS = 180.;
@@ -80,7 +85,15 @@ namespace Afterglow
             FLevelConfig C;
             C.Id = 3;
             C.Splitter = FVector2D(-150.,-135.);
-            C.Drains = { FVector2D(-395.,140.), FVector2D(240.,140.), FVector2D(-450.,-535.) };
+            C.SplitterSlope = 1;
+            // B bends at 3 and the fixed prism towards the upper crystal. A must
+            // turn at 2 towards the lower crystal, or the same prism sends it to a dump.
+            C.Folds = { { {0., 140.}, 1 } };
+            C.Drains = { FVector2D(-395.,140.), FVector2D(240.,140.), FVector2D(-450.,-535.), FVector2D(-670.,-135.) };
+            C.ReceiverModes = { EPolarizerMode::Divert, EPolarizerMode::Transmit };
+            // 1/3 share an axle. 2/6 also drive 4. The two inlet mirrors (4/5)
+            // let the player restore the feed without changing either output pair.
+            C.LinkedMirrors = { {2}, {3,5}, {0}, {4}, {}, {1,3} };
             C.MapName = TEXT("/Game/Maps/AfterglowLevel3");
             C.Key = TEXT("tower");
             C.Name = TEXT("主控信号塔");
@@ -90,7 +103,7 @@ namespace Afterglow
             C.Mirrors = {
                 FVector2D(0., -400.), FVector2D(0., -135.), FVector2D(-150., 140.),
                 FVector2D(-450., -400.), FVector2D(-450., -135.), FVector2D(0., 400.) };
-            C.Initial = { 1, 0, 1, 1, 0, 1 };
+            C.Initial = { 1, 0, 1, 1, 1, 0 };
             C.Sockets = { FVector2D(0., 245.), FVector2D(0., -260.) };
             C.CrystalPickups = { PICKUP, FVector(-39., -23., 105.) };
             C.Receivers = { FVector2D(300., 400.), FVector2D(460., -400.) };
@@ -102,12 +115,12 @@ namespace Afterglow
             C.Hints = {
                 TEXT("两名护卫各带一颗晶体。利用侧台和低掩体避开点射。"),
                 TEXT("两颗晶体都能装入任意空槽。先把手里的晶体装好。"),
-                TEXT("观察联动编号，先调整上游镜面，先点亮北侧，再调整至南侧。") };
+                TEXT("A 经过 2 号镜，B 经过 3 号镜。两路各用一颗晶体，留意转镜时的联动编号。") };
             C.StoryOverrides = {
                 { TEXT("wake"), TEXT("主控信号塔。所有的灯都熄灭以后，这里还留着最后一段备用频率。"), 5.5 },
                 { TEXT("box"), TEXT("这里也有个补给箱。和停机前一样，里面有时只剩下一只玩具熊。"), 5.5 },
                 { TEXT("crystal"), TEXT("两名护卫留守到最后，每一颗样本都还在发光。我会把它们送回塔的两条线路。"), 5.5 },
-                { TEXT("socket"), TEXT("插槽接住了晶体。光只能记住一条路，而下一条路，还在我手里。"), 4.8 },
+                { TEXT("socket"), TEXT("两条线路各有一颗晶体。调整末端的镜子时，入口的镜子也会转动。"), 4.8 },
                 { TEXT("exit"), TEXT("两座接收器都亮起来了。主控塔的门后，是最后的选择。"), 5.2 },
                 { TEXT("reflection"), TEXT("我一直在找那个发出任务的人。镜子终于亮了。我看见自己胸口的六道环纹，与那封指令的签章一模一样。"), 7.0 },
                 { TEXT("ending"), TEXT("原来那是我留给自己的最后一条指令。现在，维修机器人把光送回了主控塔，也把自己的名字留在了值班记录里。"), 8.0 } };
@@ -174,18 +187,19 @@ namespace Afterglow
         return TEXT("B");
     }
 
-    FTraceResult TraceLevel(const FLevelConfig& Config, const TArray<int32>& Orientations, const TArray<bool>& bCrystalEnabled, int32 Channel)
+    FTraceResult TraceLevel(const FLevelConfig& Config, const TArray<int32>& Orientations, const TArray<bool>& bCrystalEnabled, EPolarizerMode Mode)
     {
         FTraceResult Result;
         FVector2D Position = Config.Source;
         FVector2D Direction(1., 0.);
         int32 Energy = Config.InitialEnergy;
+        TOptional<EPolarizerMode> Band;
         TArray<bool> Used;
         Used.Init(false, Config.Sockets.Num());
 
         struct FObj { FVector2D P; EBeamEvent Kind; int32 Index; };
         TArray<FObj> Objects;
-        Objects.Reserve(Config.Mirrors.Num() + Config.Receivers.Num());
+        Objects.Reserve(Config.Mirrors.Num() + Config.Receivers.Num() + Config.Drains.Num() + Config.Folds.Num() + 1);
         for (int32 Index = 0; Index < Config.Mirrors.Num(); ++Index)
         {
             Objects.Add({ Config.Mirrors[Index], EBeamEvent::Mirror, Index });
@@ -196,11 +210,16 @@ namespace Afterglow
         }
 
         for (const FVector2D& Drain : Config.Drains) { Objects.Add({ Drain, EBeamEvent::Drain, -1 }); }
-        // A mismatched polarizer diverts the incoming ray into the physical dump branch.
-        if ((Config.Id == 2 && Orientations.IsValidIndex(3) && Channel != Orientations[3]) ||
-            (Config.Id == 3 && Orientations.IsValidIndex(2) && (Channel != Orientations[0] || Channel != Orientations[2])))
+        for (int32 I = 0; I < Config.Folds.Num(); ++I)
         {
-            Objects.Add({ Config.Splitter, EBeamEvent::Diversion, -1 });
+            Objects.Add({ Config.Folds[I].Position, EBeamEvent::Fold, I });
+        }
+        // Both modes hit the same blade. Only its own switch decides what happens here.
+        if (Config.SplitterSlope != 0)
+        {
+            const EBeamEvent Action = Mode == EPolarizerMode::Transmit
+                ? EBeamEvent::Transmission : EBeamEvent::Diversion;
+            Objects.Add({ Config.Splitter, Action, -1 });
         }
 
         for (int32 Step = 0; Step < 64; ++Step)
@@ -246,11 +265,22 @@ namespace Afterglow
 
             Result.Segments.Add({ Position, Hit, Energy });
 
-            if (Kind == EBeamEvent::Diversion)
+            if (Kind == EBeamEvent::Fold)
             {
+                Result.Events.Add({ Kind, HitIndex, Energy });
+                Position = Hit;
+                Direction = FVector2D(Direction.Y, Direction.X) * Config.Folds[HitIndex].Slope;
+                continue;
+            }
+            if (Kind == EBeamEvent::Transmission || Kind == EBeamEvent::Diversion)
+            {
+                Band = Mode;
                 Result.Events.Add({ Kind,-1,Energy });
                 Position = Hit;
-                Direction = FVector2D(0., Config.Id == 2 ? -1. : 1.);
+                if (Kind == EBeamEvent::Diversion)
+                {
+                    Direction = FVector2D(Direction.Y, Direction.X) * Config.SplitterSlope;
+                }
                 continue;
             }
             if (Kind == EBeamEvent::Wall || Kind == EBeamEvent::Drain)
@@ -261,9 +291,11 @@ namespace Afterglow
             }
             if (Kind == EBeamEvent::Receiver)
             {
-                Result.Events.Add({ Kind, HitIndex, Energy });
                 Result.ReceiverIndex = HitIndex;
-                Result.bSuccess = Energy >= Config.ReceiverNeed;
+                const bool bMatches = !Config.ReceiverModes.IsValidIndex(HitIndex) ||
+                    (Band.IsSet() && Band.GetValue() == Config.ReceiverModes[HitIndex]);
+                Result.Events.Add({ bMatches ? Kind : EBeamEvent::Filtered, HitIndex, Energy });
+                Result.bSuccess = bMatches && Energy >= Config.ReceiverNeed;
                 return Result;
             }
             if (Kind == EBeamEvent::Mirror)

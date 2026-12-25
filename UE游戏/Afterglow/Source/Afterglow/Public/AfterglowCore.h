@@ -33,7 +33,7 @@ namespace Afterglow
     inline const FVector2D RECEIVER(730., -200.);
     inline const int32 INITIAL[4] = { 1, 1, 0, 0 };
 
-    enum class EBeamEvent : uint8 { Mirror, Crystal, Receiver, Wall, Diversion, Drain };
+    enum class EBeamEvent : uint8 { Mirror, Crystal, Receiver, Wall, Diversion, Drain, Transmission, Fold, Filtered };
 
     struct FBeamEvent
     {
